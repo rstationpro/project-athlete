@@ -9,6 +9,7 @@ import { repository } from '../db/repository';
 import { localDate } from '../domain/time';
 import { Button } from '../components/ui';
 import { Achievements } from '../features/achievements/Achievements';
+import { Me } from '../features/settings/Me';
 import { Today } from '../features/dashboard/Today';
 import { Workout } from '../features/workout/Workout';
 
@@ -20,10 +21,9 @@ const TAB_ICONS: Record<Tab, LucideIcon> = {
   me: UserRound,
 };
 
-type PendingTab = Exclude<Tab, 'today' | 'achievements' | 'data'>;
+type PendingTab = Exclude<Tab, 'today' | 'achievements' | 'data' | 'me'>;
 const PENDING: Record<PendingTab, { eyebrow: string; title: string; description: string }> = {
   plan: { eyebrow: 'THE PLAN', title: '训练计划', description: '计划查看、版本编辑、日期调整与训练周期管理正在开发中。' },
-  me: { eyebrow: 'SETTINGS', title: '我的', description: '设置、跳跃训练量确认、备份与恢复正在开发中。' },
 };
 
 // Charts (Recharts) load only when the 数据 tab opens, keeping the daily screen light.
@@ -125,6 +125,8 @@ export function App() {
           <Today date={date} setDate={setDate} openWorkout={(id, index) => void openWorkout(id, index)} />
         ) : route.tab === 'achievements' ? (
           <Achievements />
+        ) : route.tab === 'me' ? (
+          <Me />
         ) : route.tab === 'data' ? (
           <Suspense fallback={<p className="muted">正在载入数据…</p>}>
             <Data />

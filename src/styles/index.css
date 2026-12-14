@@ -525,3 +525,31 @@ html[data-reduced-motion='true'] *, html[data-reduced-motion='true'] *::before, 
 @media (min-width: 1100px) {
   .data-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
 }
+
+/* 我的 tab */
+.me-layout { display: grid; gap: 16px; }
+.me-layout > .card { align-content: start; min-width: 0; }
+.me-layout h2 { font-size: 18px; margin: 0; }
+.me-layout form .form-grid { margin-top: 4px; }
+.backup-status { display: grid; gap: 8px; margin: 0; }
+.backup-status > div { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 10px 12px; border-radius: 12px; background: var(--surface-2); font-size: 14px; }
+.backup-status dt { color: var(--muted); }
+.backup-status dd { margin: 0; font-variant-numeric: tabular-nums; }
+.notice { display: flex; align-items: flex-start; gap: 8px; margin: 0; padding: 10px 12px; border-radius: 12px; font-size: 14px; }
+.notice svg { flex: none; margin-top: 2px; }
+.notice.warning { background: color-mix(in srgb, var(--court) 14%, transparent); color: var(--text); border: 1px solid color-mix(in srgb, var(--court) 40%, transparent); }
+.notice.warning svg { color: var(--court); }
+.choice { display: flex; align-items: flex-start; gap: 12px; min-height: var(--control); padding: 10px 0; cursor: pointer; }
+.choice input { flex: none; width: 22px; height: 22px; margin: 1px 0 0; accent-color: var(--accent); }
+.choice span { display: grid; gap: 2px; }
+.choice small { color: var(--muted); font-size: 13px; }
+.danger-check { padding: 10px 12px; border-radius: 12px; background: color-mix(in srgb, var(--error) 12%, transparent); }
+.danger-zone { border-color: color-mix(in srgb, var(--error) 45%, var(--border)); }
+.jump-status { display: flex; align-items: center; gap: 8px; margin: 0; }
+.jump-status svg { color: var(--recovery); flex: none; }
+.privacy-note { margin-top: 20px; }
+.privacy-note svg { display: inline; vertical-align: -2px; }
+@media (min-width: 1100px) {
+  .me-layout { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .me-layout > .card:nth-child(3) { grid-row: span 2; }
+}

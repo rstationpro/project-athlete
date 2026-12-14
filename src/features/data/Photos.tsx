@@ -141,7 +141,7 @@ export function Photos() {
             {removing.date}
             {removing.note ? `：${removing.note}` : ''}
           </p>
-          <p className="muted micro">删除后无法撤销。</p>
+          <p className="muted micro">删除后无法撤销。如需保留，请先在「我的」导出备份。</p>
           <div className="modal-actions">
             <Button variant="secondary" onClick={() => setRemoving(null)}>
               取消
