@@ -1,0 +1,167 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { exercises, program } from '../../src/data/program';
+import { AthleteDB } from '../../src/db/database';
+import { LocalRepository } from '../../src/db/repository';
+import { allTasks } from '../../src/domain/training';
+import type { ReadinessCheck, WorkoutSession } from '../../src/types/schema';
+
+const READY: ReadinessCheck = { energy: 3, sleep: 3, soreness: 1, fatigue: 1, jointPain: false, ankle: 'good', notes: '' };
+const MONDAY = '2026-12-14';
+const TUESDAY = '2026-12-15';
+
+const freezeAt = (iso: string) => {
+  vi.useFakeTimers({ toFake: ['Date'] });
+  vi.setSystemTime(new Date(iso));
+};
+
+async function freshRepository(): Promise<LocalRepository> {
+  const repository = new LocalRepository(new AthleteDB(`test-${crypto.randomUUID()}`));
+  await repository.initialize();
+  return repository;
+}
+
+const taskNamed = (session: WorkoutSession, name: string) =>
+  allTasks(session.snapshot).find((t) => exercises[t.exerciseId].name === name)!;
+const netXP = async (repository: LocalRepository) =>
+  (await repository.database.xp.toArray()).reduce((n, t) => n + t.delta, 0);
+
+beforeEach(() => freezeAt('2026-12-14T17:00:00Z')); // Monday, midday in America/New_York
+afterEach(() => vi.useRealTimers());
+
+describe('initialization', () => {
+  it('seeds settings, plan v1 and one 12-week cycle exactly once', async () => {
+    const repository = await freshRepository();
+    await repository.initialize();
+    const d = repository.database;
+    expect([await d.settings.count(), await d.planVersions.count(), await d.cycles.count()]).toEqual([1, 1, 1]);
+    expect((await d.cycles.toArray())[0]).toMatchObject({ startDate: MONDAY, weeks: 12 });
+    expect(await d.sessions.count()).toBe(0);
+    expect(await d.xp.count()).toBe(0);
+  });
+});
+
+describe('sessions', () => {
+  it('refuses to start future sessions and reuses an existing session for a date', async () => {
+    const repository = await freshRepository();
+    await expect(repository.startSession(TUESDAY, READY)).rejects.toThrow('未来训练');
+    const first = await repository.startSession(MONDAY, READY);
+    expect(await repository.startSession(MONDAY, READY)).toBe(first);
+    expect(await repository.database.sessions.count()).toBe(1);
+  });
+
+  it('applies the jump cap on a basketball day and records the adjustment', async () => {
+    freezeAt('2026-12-15T17:00:00Z');
+    const repository = await freshRepository();
+    const session = (await repository.database.sessions.get(await repository.startSession(TUESDAY, READY)))!;
+    expect(session.adjustments.some((a) => a.includes('跳跃初始保护'))).toBe(true);
+    expect(taskNamed(session, '原地纵跳').sets).toBe(2);
+    expect(allTasks(program[1]).find((t) => t.id === taskNamed(session, '原地纵跳').id)?.sets).toBe(3);
+  });
+
+  it('awards mission XP in the same transaction and reverses it on undo', async () => {
+    const repository = await freshRepository();
+    const id = await repository.startSession(MONDAY, READY);
+    const session = (await repository.database.sessions.get(id))!;
+    for (const task of session.snapshot.missions[0].tasks) await repository.setTaskStatus(id, task.id, 'completed');
+    expect(await netXP(repository)).toBe(30);
+
+    await repository.setTaskStatus(id, session.snapshot.missions[0].tasks[0].id, 'pending');
+    const deltas = (await repository.database.xp.toArray()).map((t) => t.delta).sort((a, b) => a - b);
+    expect(deltas).toEqual([-30, 30]);
+    await repository.reconcile();
+    expect(await repository.database.xp.count()).toBe(2);
+  });
+
+  it('rolls back a refused mutation without partial writes', async () => {
+    const repository = await freshRepository();
+    const id = await repository.startSession(MONDAY, READY);
+    const before = (await repository.database.sessions.get(id))!;
+    const strength = taskNamed(before, '高位下拉');
+    await expect(repository.setTaskStatus(id, strength.id, 'completed')).rejects.toThrow('专项训练界面');
+    const after = (await repository.database.sessions.get(id))!;
+    expect(after.tasks[strength.id].status).toBe('pending');
+    expect(after.updatedAt).toBe(before.updatedAt);
+    expect(await repository.database.xp.count()).toBe(0);
+  });
+
+  it('completes a strength task only after all planned sets and starts a rest timer', async () => {
+    const repository = await freshRepository();
+    const id = await repository.startSession(MONDAY, READY);
+    const task = taskNamed((await repository.database.sessions.get(id))!, '高位下拉');
+    const set = { weightKg: 40, reps: 10, rir: 2, side: 'both' as const, technique: true, skipped: false };
+    for (let i = 0; i < 3; i++) await repository.addSet(id, task.id, set);
+    const session = (await repository.database.sessions.get(id))!;
+    expect(session.tasks[task.id].status).toBe('completed');
+    expect(session.timer).toMatchObject({ kind: 'rest', taskId: task.id, durationMs: 90_000 });
+    await expect(repository.addSet(id, task.id, set)).rejects.toThrow('已完成全部计划组数');
+  });
+
+  it('keeps a safety skip adherent but without mission or daily XP for that work', async () => {
+    const repository = await freshRepository();
+    const id = await repository.startSession(MONDAY, READY);
+    const skipped = taskNamed((await repository.database.sessions.get(id))!, '高位下拉');
+    await repository.mutate(id, (s) => {
+      for (const task of allTasks(s.snapshot)) s.tasks[task.id].status = 'completed';
+    });
+    expect(await netXP(repository)).toBe(220);
+
+    await repository.setTaskStatus(id, skipped.id, 'skipped', '肩部不适', true);
+    await repository.finish(id);
+    expect(await netXP(repository)).toBe(70); // warmup 30 + core 40
+    const first = await repository.database.achievements.get('first');
+    expect(first?.unlockedAt).not.toBeNull(); // adherent via safety adjustment
+  });
+});
+
+describe('scheduling', () => {
+  it('moves an unstarted plan onto a recovery day and refuses training days', async () => {
+    const repository = await freshRepository();
+    await expect(repository.reschedule(TUESDAY, '2026-12-16')).rejects.toThrow('已有训练计划');
+    await repository.reschedule(TUESDAY, '2026-12-20');
+    const moved = await repository.planForDate('2026-12-20');
+    expect(moved.template?.type).toBe('basketball');
+    expect(moved.plannedDate).toBe(TUESDAY);
+    expect((await repository.planForDate(TUESDAY)).template).toBeNull();
+  });
+});
+
+describe('backup and restore', () => {
+  async function repositoryWithSession() {
+    const repository = await freshRepository();
+    const id = await repository.startSession(MONDAY, READY);
+    const session = (await repository.database.sessions.get(id))!;
+    for (const task of session.snapshot.missions[0].tasks) await repository.setTaskStatus(id, task.id, 'completed');
+    return repository;
+  }
+
+  it('round-trips through JSON with replace', async () => {
+    const source = await repositoryWithSession();
+    const backup = JSON.parse(JSON.stringify(await source.exportBackup()));
+    const target = await freshRepository();
+    await target.importBackup(backup, 'replace');
+    expect(await target.database.sessions.count()).toBe(1);
+    expect(await netXP(target)).toBe(await netXP(source));
+    expect(await target.database.planVersions.count()).toBe(1);
+  });
+
+  it('rejects a merge with a conflicting session date and writes nothing', async () => {
+    const source = await repositoryWithSession();
+    const backup = JSON.parse(JSON.stringify(await source.exportBackup()));
+    const target = await repositoryWithSession();
+    const before = await target.exportBackup();
+    await expect(target.importBackup(backup, 'merge')).rejects.toThrow('冲突');
+    const after = await target.exportBackup();
+    expect(after.sessions).toEqual(before.sessions);
+    expect(after.xp).toEqual(before.xp);
+  });
+
+  it('rejects structurally invalid backups before touching the database', async () => {
+    const source = await repositoryWithSession();
+    const backup = JSON.parse(JSON.stringify(await source.exportBackup()));
+    backup.sessions[0].tasks[Object.keys(backup.sessions[0].tasks)[0]].shooting = { made: 5, attempted: 2, events: [], protocol: '' };
+    const target = await freshRepository();
+    await expect(target.importBackup(backup, 'replace')).rejects.toThrow();
+    expect(await target.database.sessions.count()).toBe(0);
+    expect(await target.database.planVersions.count()).toBe(1);
+  });
+});

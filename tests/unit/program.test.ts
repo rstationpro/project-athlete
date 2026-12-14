@@ -1,0 +1,45 @@
+import { describe, expect, it } from 'vitest';
+import { exercises, program } from '../../src/data/program';
+import { allTasks } from '../../src/domain/training';
+import { templateSchema } from '../../src/types/schema';
+
+describe('approved V3 seed program', () => {
+  it('keeps every prescribed task per day', () => {
+    expect(program.map((day) => allTasks(day).length)).toEqual([14, 21, 14, 18, 15, 16, 7]);
+  });
+
+  it('follows the gym/basketball/recovery weekly pattern', () => {
+    expect(program.map((day) => day.type)).toEqual(['gym', 'basketball', 'gym', 'basketball', 'gym', 'basketball', 'recovery']);
+  });
+
+  it('validates against the template schema with unique task ids', () => {
+    for (const day of program) expect(templateSchema.safeParse(day).success).toBe(true);
+    const ids = program.flatMap(allTasks).map((t) => t.id);
+    expect(new Set(ids).size).toBe(ids.length);
+  });
+
+  it('references only known exercises with instructions', () => {
+    for (const task of program.flatMap(allTasks)) {
+      const exercise = exercises[task.exerciseId];
+      expect(exercise, task.id).toBeDefined();
+      expect(exercise.instructions[0].length).toBeGreaterThan(0);
+    }
+  });
+
+  it('makes only Sunday recovery optional', () => {
+    program.forEach((day, index) => {
+      expect(allTasks(day).every((t) => t.optional === (index === 6))).toBe(true);
+    });
+  });
+
+  it('prescribes three-set jumps in the seed and none on Thursday', () => {
+    const jumps = (index: number) => allTasks(program[index]).filter((t) => exercises[t.exerciseId].kind === 'jump');
+    expect(jumps(1).map((t) => t.sets)).toEqual([3, 3]);
+    expect(jumps(3)).toHaveLength(0);
+  });
+
+  it('records the Thursday step-back target as 10 makes', () => {
+    const stepBack = allTasks(program[3]).find((t) => exercises[t.exerciseId].name === '后撤步投篮');
+    expect(stepBack?.target).toBe(10);
+  });
+});
