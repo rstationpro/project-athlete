@@ -44,6 +44,13 @@
 - Set adjustment during a session can only reduce, and only for strength/jump/timed tasks. Choosing the planned count restores the plan.
 - Pickup play replacing drills uses the existing adjust menu (skip with a reason, adjustment toggle on) rather than a separate feature.
 
+## Phase 3 decisions (2026-12-14)
+
+- Adherence on 成就: a training day is "due" once it is over; today counts only once it is adherent, so an open day is never shown as missed. Rest days follow the same rule as streaks (override, otherwise Sunday). "This week x/6" uses planned dates, exactly like the weekly bonus.
+- XP ledger shows the latest 30 entries, newest first; reversals are labelled with the reward they correct. Nothing is ever deleted.
+- Personal records show the current best per comparable key, with the previous value and the number of improvements; loading conventions are shown in Chinese.
+- XP, level and rank are labelled as game progress, not fitness and not certification.
+
 ## Open questions
 
 - Phase numbering: the requested "PRODUCT_SPEC.md section 25" does not exist. Progress is tracked against `IMPLEMENTATION_PLAN.md` phases 0–7 until a fuller spec is supplied.
@@ -53,3 +60,5 @@
 - Unbuilt tabs (计划/数据/成就/我的) show an explicit "正在开发中" state rather than being hidden.
 - Order of phases: backup/export UI is Phase 5, so until then data entered in the app cannot be exported. Pull it forward?
 - Reduced sets still count as completion: completing a task whose sets were reduced (at the readiness check or in the menu) marks it completed and earns its mission XP as originally designed; the task is also flagged as adjusted. The alternative is to treat reduced tasks like safety skips (adherence only, no XP).
+- Phase 4's "six analytics categories" are undefined in the spec. Proposal: (1) training volume and time, (2) strength (volume and records), (3) shooting (made/attempted/percentage by drill and protocol), (4) ball handling (time, weak hand, errors), (5) jump and explosive (jump counts, protocol-matched heights), (6) body measurements (weight weekly average with ≥3 entries, girths).
+- Known inconsistency (left as is): streaks and the adherence summary match sessions by calendar date, while the weekly bonus matches by planned date. They differ only after rescheduling. Unify when Phase 5 builds rescheduling UI?

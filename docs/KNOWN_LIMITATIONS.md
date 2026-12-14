@@ -11,3 +11,5 @@ Current build (2026-12-14, end of Phase 1): only 今日 and workout focus mode a
 analytics and measurements have repository code but no interface yet, so data **cannot be exported from the
 app** until 我的 is built. The service worker registers automatically, but the update prompt and offline-ready
 indicator are not built yet.
+
+Update after Phase 3: 成就 is implemented (level, adherence, achievements, records, XP ledger). 计划, 数据 and 我的 are still in development, so backup/export remains unavailable in the UI.

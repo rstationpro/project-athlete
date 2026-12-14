@@ -16,3 +16,7 @@ not physical iPhone tests.
 2026-12-14 (end of Phase 2): `npm run check` passes with 72 tests in 8 files, including `tests/integration/workout.test.tsx`,
 which drives the real focus-mode UI (set skip/undo, shooting, safety skip, readiness block, set adjustment). Manual headless
 Chromium review of every logger kind at 390px with a fixed clock. Still no Playwright e2e suite.
+
+2026-12-14 (end of Phase 3): `npm run check` passes with 84 tests in 10 files (adds `tests/unit/achievements.test.ts` and
+`tests/integration/achievements.test.tsx`). Manual headless Chromium review of 成就 at 390px (empty and populated through the UI)
+and at 1280px.
