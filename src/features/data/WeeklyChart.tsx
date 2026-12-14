@@ -8,6 +8,11 @@ const SURFACE = '#20251f';
 const GRID = '#2e3828';
 const AXIS_TEXT = '#969e96';
 const HEIGHT = 184;
+// Lines (body weight) are read for change, so their axis fits the data; columns always start at zero.
+const FIT_DOMAIN: [(min: number) => number, (max: number) => number] = [
+  (min) => Math.floor((min - 1) / 2) * 2,
+  (max) => Math.ceil((max + 1) / 2) * 2,
+];
 
 export interface ChartPoint {
   label: string;
@@ -69,7 +74,7 @@ export function WeeklyChart({ title, unit, kind, points, empty, domain, format =
     <>
       <CartesianGrid vertical={false} stroke={GRID} strokeWidth={1} />
       <XAxis dataKey="label" tick={{ fill: AXIS_TEXT, fontSize: 11 }} tickLine={false} axisLine={{ stroke: GRID }} interval="preserveStartEnd" minTickGap={12} />
-      <YAxis width={44} tick={{ fill: AXIS_TEXT, fontSize: 11 }} tickLine={false} axisLine={false} domain={domain ?? [0, 'auto']} allowDecimals={false} />
+      <YAxis width={44} tick={{ fill: AXIS_TEXT, fontSize: 11 }} tickLine={false} axisLine={false} domain={domain ?? (kind === 'line' ? FIT_DOMAIN : [0, 'auto'])} allowDecimals={false} />
     </>
   );
 
