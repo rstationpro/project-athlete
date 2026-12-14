@@ -51,6 +51,18 @@
 - Personal records show the current best per comparable key, with the previous value and the number of improvements; loading conventions are shown in Chinese.
 - XP, level and rank are labelled as game progress, not fitness and not certification.
 
+## Phase 4 decisions (2026-12-14)
+
+- Six analytics categories (approved): training time, strength, shooting, ball handling, jumps/explosive, body measurements.
+- One range filter (4 weeks / 12 weeks / all, max 104 weeks) above everything it scopes; weeks start Monday.
+- Shooting: the weekly chart shows attempts (volume); percentages appear only per drill and protocol, because pooled percentages across different drills are not comparable.
+- Weekly body-weight average only with ≥3 weigh-ins in that week (kept). Line axes fit the data; column axes start at zero.
+- Every chart has a data-table twin; one series per chart, no legend; chart lime `#76a52d` validated for the dark surface.
+- Measurement history shows the latest 20; deleting a measurement or photo needs confirmation.
+- Photos: JPEG/PNG/WebP only, downscaled to 1600px JPEG where the browser supports `createImageBitmap`, stored only in IndexedDB.
+- Weekly report JSON: `{format:'project-athlete-weekly-report', version:1, units:{weight:'kg',distance:'cm',time:'seconds'}}` plus the report fields, without the Markdown. `adherence` is `null` when no training day was due.
+- The 数据 page loads on demand to keep the start-up bundle small.
+
 ## Open questions
 
 - Phase numbering: the requested "PRODUCT_SPEC.md section 25" does not exist. Progress is tracked against `IMPLEMENTATION_PLAN.md` phases 0–7 until a fuller spec is supplied.
@@ -62,3 +74,4 @@
 - Reduced sets still count as completion: completing a task whose sets were reduced (at the readiness check or in the menu) marks it completed and earns its mission XP as originally designed; the task is also flagged as adjusted. The alternative is to treat reduced tasks like safety skips (adherence only, no XP).
 - Phase 4's "six analytics categories" are undefined in the spec. Proposal: (1) training volume and time, (2) strength (volume and records), (3) shooting (made/attempted/percentage by drill and protocol), (4) ball handling (time, weak hand, errors), (5) jump and explosive (jump counts, protocol-matched heights), (6) body measurements (weight weekly average with ≥3 entries, girths).
 - Known inconsistency (left as is): streaks and the adherence summary match sessions by calendar date, while the weekly bonus matches by planned date. They differ only after rescheduling. Unify when Phase 5 builds rescheduling UI?
+- Abandoned workout clock: a session still running with no recorded action for more than 4 hours is paused at its last action (on start-up and when the app becomes visible). Time after the last action is not counted. Is 4 hours right?

@@ -13,3 +13,5 @@ app** until 我的 is built. The service worker registers automatically, but the
 indicator are not built yet.
 
 Update after Phase 3: 成就 is implemented (level, adherence, achievements, records, XP ledger). 计划, 数据 and 我的 are still in development, so backup/export remains unavailable in the UI.
+
+Update after Phase 4: 数据 is implemented. Training time counts only up to a session's last recorded action once it has been idle for 4 hours, so time spent after the last tap in an abandoned session is not counted. Progress photos live only in this browser's IndexedDB; backup export still has no UI until Phase 5, so clearing browser data would lose them. The production bundle is 533 kB at start-up plus a 476 kB chart chunk.

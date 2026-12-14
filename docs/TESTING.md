@@ -20,3 +20,8 @@ Chromium review of every logger kind at 390px with a fixed clock. Still no Playw
 2026-12-14 (end of Phase 3): `npm run check` passes with 84 tests in 10 files (adds `tests/unit/achievements.test.ts` and
 `tests/integration/achievements.test.tsx`). Manual headless Chromium review of 成就 at 390px (empty and populated through the UI)
 and at 1280px.
+
+2026-12-14 (end of Phase 4): `npm run check` passes with 100 tests in 12 files (adds `tests/unit/dataViews.test.ts`,
+`tests/integration/data.test.tsx`, photo and stale-clock tests in `tests/integration/repository.test.ts`). Manual headless
+Chromium review of 数据 at 320, 390 and 1280px, empty and populated through the UI (three weekly workouts, ten weigh-ins,
+a jump test, a synthetic photo); production preview confirmed the chart chunk loads only on navigation.
