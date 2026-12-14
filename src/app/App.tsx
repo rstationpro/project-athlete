@@ -74,6 +74,12 @@ export function App() {
     document.documentElement.dataset.reducedMotion = String(settings.reducedMotion);
   }, [settings.reducedMotion]);
 
+  // Tabs share the window scroll: start every page (and focus mode) at the top.
+  const page = route.kind === 'workout' ? `workout:${route.id}` : route.tab;
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [page]);
+
   // A device can sleep for days with a workout open; close abandoned clocks when the app returns.
   useEffect(() => {
     const onVisible = () => {

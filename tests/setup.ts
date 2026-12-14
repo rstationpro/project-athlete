@@ -10,3 +10,6 @@ if (!HTMLDialogElement.prototype.showModal) {
     this.open = false;
   };
 }
+
+// jsdom has no layout, so scrolling is a no-op (tests spy on it where scroll behaviour matters).
+window.scrollTo = (() => {}) as typeof window.scrollTo;

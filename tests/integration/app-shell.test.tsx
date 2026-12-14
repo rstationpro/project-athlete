@@ -60,6 +60,17 @@ describe('app shell', () => {
     expect(screen.queryByText('此页面正在开发中')).not.toBeInTheDocument();
   });
 
+  it('opens each tab at the top instead of keeping the previous page scroll offset', async () => {
+    const scrollTo = vi.spyOn(window, 'scrollTo').mockImplementation(() => {});
+    renderApp();
+    await screen.findByRole('heading', { level: 1, name: '今天，向前一步。' });
+    scrollTo.mockClear();
+    await goTo('#/achievements');
+    await screen.findByRole('heading', { level: 1, name: '成就' });
+    expect(scrollTo).toHaveBeenCalledWith(0, 0);
+    scrollTo.mockRestore();
+  });
+
   it('routes 数据 to the data page', async () => {
     renderApp();
     await screen.findByRole('heading', { level: 1, name: '今天，向前一步。' });
