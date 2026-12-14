@@ -91,6 +91,16 @@ describe('app shell', () => {
 describe('app update prompt', () => {
   afterEach(() => {
     pwaState.needRefresh = false;
+    pwaState.offlineReady = false;
+  });
+
+  it('says once when the app is cached for offline use, and the notice can be closed', async () => {
+    pwaState.offlineReady = true;
+    renderApp();
+    await screen.findByRole('heading', { level: 1, name: '今天，向前一步。' });
+    expect(screen.getByText('已可离线使用：应用已保存到本机，断网也能打开和记录训练。')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: '知道了' }));
+    expect(screen.queryByText(/已可离线使用/)).not.toBeInTheDocument();
   });
 
   it('offers a waiting update, holds it back during a workout and can be dismissed', async () => {

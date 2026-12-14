@@ -4,7 +4,9 @@ import { goTab, openApp, watchErrors } from './helpers';
 test('after the first online load the app reloads and logs data offline', async ({ page, context }) => {
   const errors = watchErrors(page);
   await openApp(page);
-  // Wait until the service worker has installed (precached the app) and is active.
+  // The app tells the user when it has been cached; that is the cue DEPLOYMENT.md gives before going offline.
+  await expect(page.getByText('已可离线使用：应用已保存到本机，断网也能打开和记录训练。')).toBeVisible({ timeout: 20_000 });
+  await page.getByRole('button', { name: '知道了' }).click();
   await page.evaluate(async () => {
     await navigator.serviceWorker.ready;
   });
