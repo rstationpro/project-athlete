@@ -6,6 +6,7 @@
 //
 // The browser clock is installed (not frozen) so rest periods can be fast-forwarded and session
 // time is real elapsed app time. Output: JPEG files in docs/screenshots (no extra dependencies).
+/* global window -- page.evaluate callbacks run in the browser */
 import { mkdir } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { chromium } from '@playwright/test';
