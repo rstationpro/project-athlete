@@ -88,6 +88,21 @@ describe('currentRecords', () => {
   });
 });
 
+describe('record protocol labels', () => {
+  it('shows loading conventions in Chinese and leaves user protocols untouched', () => {
+    const base = { id: 'r', previous: null, direction: 'higher' as const, date: MONDAY, sessionId: null, createdAt: STAMP, label: 'L', value: 10 };
+    const rows = currentRecords(
+      [
+        { ...base, key: 'a', unit: 'kg', protocol: 'single-dumbbell' },
+        { ...base, key: 'b', unit: 'kg', protocol: 'total' },
+        { ...base, key: 'c', unit: 'cm', protocol: '墙尺 · 双脚' },
+      ],
+      { weightUnit: 'kg', distanceUnit: 'cm' },
+    );
+    expect(rows.map((r) => r.protocol).sort()).toEqual(['单只哑铃重量', '器械或杠铃总重量', '墙尺 · 双脚'].sort());
+  });
+});
+
 describe('orderedAchievements', () => {
   it('matches the definition order used by achievementState', () => {
     const state = achievementState([], [], [], [], defaultSettings(), [], STAMP);

@@ -94,6 +94,14 @@ function displayValue(value: number, unit: string, settings: Pick<UserSettings, 
   return { value: rounded(value), unit };
 }
 
+// Strength records use the exercise's loading convention as their protocol.
+const LOADING_LABELS: Record<string, string> = {
+  'single-dumbbell': '单只哑铃重量',
+  total: '器械或杠铃总重量',
+  bodyweight: '自重',
+  none: '无负重',
+};
+
 /** Current best per comparable key (exercise + loading/protocol), newest first, in display units. */
 export function currentRecords(records: PersonalRecord[], settings: Pick<UserSettings, 'weightUnit' | 'distanceUnit'>): RecordRow[] {
   const byKey = new Map<string, PersonalRecord[]>();
@@ -109,7 +117,7 @@ export function currentRecords(records: PersonalRecord[], settings: Pick<UserSet
       unit: shown.unit,
       previous: best.previous === null ? null : displayValue(best.previous, best.unit, settings).value,
       date: best.date,
-      protocol: best.protocol,
+      protocol: LOADING_LABELS[best.protocol] ?? best.protocol,
       improvements: list.filter((r) => r.previous !== null).length,
     });
   }

@@ -334,6 +334,7 @@ body:has(.workout-shell) .toast { bottom: calc(var(--safe-bottom) + 96px); }
 /* ---------- Achievements ---------- */
 .progress-layout { display: grid; gap: 16px; }
 .progress-layout .card .section-heading { margin: 0; }
+.progress-layout .card { align-content: start; }
 .adherence-breakdown { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 0; }
 .adherence-breakdown div { display: grid; justify-items: center; padding: 8px; border-radius: 12px; background: var(--surface-2); }
 .adherence-breakdown dt { color: var(--muted); font-size: 12px; }
