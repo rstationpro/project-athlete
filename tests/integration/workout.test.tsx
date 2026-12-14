@@ -44,6 +44,18 @@ const click = async (element: HTMLElement) => {
 };
 
 describe('SetLogger', () => {
+  it('logs a distance-based sprint set without a reps target or reps counter', async () => {
+    const { log } = await openAt('2026-12-19T17:00:00Z', '短距离加速冲刺');
+    expect(screen.getByText('每组目标').nextElementSibling).toHaveTextContent('15 米');
+    expect(screen.queryByText('目标次数')).not.toBeInTheDocument();
+    expect(screen.queryByText('实际次数')).not.toBeInTheDocument();
+    expect(screen.queryByLabelText(/剩余次数 RIR/)).not.toBeInTheDocument();
+    await waitFor(() => expect(screen.getByRole('button', { name: /完成第 1 组/ })).toBeEnabled());
+    await click(screen.getByRole('button', { name: /完成第 1 组/ }));
+    await screen.findByLabelText('第 1 组已完成');
+    expect((await log()).sets).toMatchObject([{ reps: 0, skipped: false }]);
+  });
+
   it('advances past a skipped set and never reports the task completed', async () => {
     const { log } = await openAt('2026-12-14T17:00:00Z', '高位下拉');
     await click(screen.getByRole('button', { name: /完成第 1 组/ }));
