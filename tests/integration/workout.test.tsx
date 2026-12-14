@@ -1,0 +1,124 @@
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { DataProvider } from '../../src/app/context';
+import { exercises } from '../../src/data/program';
+import { repository } from '../../src/db/repository';
+import { allTasks } from '../../src/domain/training';
+import { Workout } from '../../src/features/workout/Workout';
+import type { ReadinessCheck } from '../../src/types/schema';
+
+const READY: ReadinessCheck = { energy: 3, sleep: 3, soreness: 1, fatigue: 1, jointPain: false, ankle: 'good', notes: '' };
+
+beforeEach(async () => {
+  vi.useFakeTimers({ toFake: ['Date'] });
+  await repository.clearAll();
+});
+afterEach(() => {
+  cleanup();
+  vi.useRealTimers();
+});
+
+/** Starts a session on the given (synthetic) day and opens focus mode at the named exercise. */
+async function openAt(isoNoon: string, name: string, readiness: ReadinessCheck = READY) {
+  vi.setSystemTime(new Date(isoNoon));
+  const date = isoNoon.slice(0, 10);
+  const id = await repository.startSession(date, readiness);
+  const session = (await repository.database.sessions.get(id))!;
+  const tasks = allTasks(session.snapshot);
+  const index = tasks.findIndex((t) => exercises[t.exerciseId].name === name);
+  await repository.navigate(id, index);
+  render(
+    <DataProvider>
+      <Workout id={id} onExit={() => {}} />
+    </DataProvider>,
+  );
+  await screen.findByRole('heading', { level: 1, name });
+  const log = async () => (await repository.database.sessions.get(id))!.tasks[tasks[index].id];
+  return { id, log };
+}
+
+const click = async (element: HTMLElement) => {
+  await act(async () => {
+    fireEvent.click(element);
+  });
+};
+
+describe('SetLogger', () => {
+  it('advances past a skipped set and never reports the task completed', async () => {
+    const { log } = await openAt('2026-12-14T17:00:00Z', '高位下拉');
+    await click(screen.getByRole('button', { name: /完成第 1 组/ }));
+    await screen.findByLabelText('第 1 组已完成');
+    await waitFor(() => expect(screen.getByRole('button', { name: '跳过本组' })).toBeEnabled());
+    await click(screen.getByRole('button', { name: '跳过本组' }));
+    expect(await screen.findByLabelText('第 2 组已跳过')).toBeInTheDocument();
+    await waitFor(() => expect(screen.getByRole('button', { name: /完成第 3 组/ })).toBeEnabled());
+    await click(screen.getByRole('button', { name: /完成第 3 组/ }));
+    expect(await screen.findByRole('button', { name: '已完成 2 / 3 组 · 下一个' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: '跳过本组' })).toBeDisabled();
+    const saved = await log();
+    expect(saved.status).toBe('partial');
+    expect(saved.sets.map((s) => s.skipped)).toEqual([false, true, false]);
+  });
+
+  it('undoes the last set from the logger', async () => {
+    const { log } = await openAt('2026-12-14T17:00:00Z', '高位下拉');
+    await click(screen.getByRole('button', { name: /完成第 1 组/ }));
+    await screen.findByLabelText('第 1 组已完成');
+    await waitFor(() => expect(screen.getByRole('button', { name: /撤销上一组/ })).toBeEnabled());
+    await click(screen.getByRole('button', { name: /撤销上一组/ }));
+    expect(await screen.findByLabelText('第 1 组当前')).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: /完成第 1 组/ })).toBeInTheDocument();
+    expect((await log()).status).toBe('pending');
+  });
+});
+
+describe('ShootingCounter', () => {
+  it('counts makes and misses, undoes, and saves a short drill as partial', async () => {
+    const { log } = await openAt('2026-12-15T17:00:00Z', '近距离投篮定型');
+    const made = () => screen.getByRole('button', { name: '命中 +1' });
+    await click(made());
+    await screen.findByText('100.0');
+    await click(made());
+    await waitFor(() => expect(screen.getByText('命中 / 出手').parentElement).toHaveTextContent('/ 2'));
+    await click(screen.getByRole('button', { name: '未命中 +1' }));
+    expect(await screen.findByText('66.7')).toBeInTheDocument();
+    await click(screen.getByRole('button', { name: /撤销/ }));
+    expect(await screen.findByText('100.0')).toBeInTheDocument();
+    await click(screen.getByRole('button', { name: '完成训练' }));
+    const saved = await log();
+    expect(saved.shooting).toMatchObject({ made: 2, attempted: 2 });
+    expect(saved.status).toBe('partial'); // 2 of 25 target makes
+  });
+});
+
+describe('adjust menu', () => {
+  it('records a safety skip with its reason, without completion or XP', async () => {
+    const { log } = await openAt('2026-12-14T17:00:00Z', '高位下拉');
+    await click(screen.getByRole('button', { name: '训练选项' }));
+    const dialog = await screen.findByRole('dialog');
+    fireEvent.change(within(dialog).getByPlaceholderText(/脚踝不适/), { target: { value: '肩部不适' } });
+    expect(within(dialog).getByRole('checkbox')).toBeChecked();
+    await click(within(dialog).getByRole('button', { name: '跳过动作并保留原因' }));
+    const saved = await log();
+    expect(saved).toMatchObject({ status: 'skipped', safetyAdjusted: true, reason: '肩部不适' });
+    expect(await repository.database.xp.count()).toBe(0);
+    expect(screen.getByRole('button', { name: /0 \/ 14/ })).toBeInTheDocument();
+  });
+});
+
+describe('readiness safety', () => {
+  it('blocks the jump logger after an ankle complaint and offers an adjustment instead', async () => {
+    await openAt('2026-12-15T17:00:00Z', '原地纵跳', { ...READY, ankle: 'sore' });
+    expect(screen.getByRole('heading', { name: '今天先保护好关节。' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /完成第 1 组/ })).toBeNull();
+    await click(screen.getByRole('button', { name: '调整这个动作' }));
+    const dialog = await screen.findByRole('dialog');
+    expect(within(dialog).getByPlaceholderText(/脚踝不适/)).toHaveValue('关节或脚踝不适');
+  });
+
+  it('shows the capped two-set jump dose when unapproved', async () => {
+    await openAt('2026-12-15T17:00:00Z', '原地纵跳');
+    expect(screen.getByText('2 × 3 · 初始保护（原 3 组）')).toBeInTheDocument();
+    expect(screen.getAllByLabelText(/^第 \d 组/)).toHaveLength(2);
+  });
+});
