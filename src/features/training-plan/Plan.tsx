@@ -232,7 +232,7 @@ function WeekSchedule() {
             <Button
               disabled={!target || target === moving}
               onClick={async () => {
-                if (await run(() => repository.reschedule(moving, target), `已移到 ${target}`)) setMoving(null);
+                if (await run(() => repository.reschedule(moving, target), `已移到 ${target.slice(5).replace('-', '/')}`)) setMoving(null);
               }}
             >
               移动训练

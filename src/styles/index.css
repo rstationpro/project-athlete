@@ -528,7 +528,7 @@ html[data-reduced-motion='true'] *, html[data-reduced-motion='true'] *::before, 
 }
 
 /* 我的 tab */
-.me-layout { display: grid; gap: 16px; }
+.me-layout { display: grid; gap: 16px; align-items: start; }
 .me-layout > .card { align-content: start; min-width: 0; }
 .me-layout h2 { font-size: 18px; margin: 0; }
 .me-layout form .form-grid { margin-top: 4px; }
@@ -556,7 +556,7 @@ html[data-reduced-motion='true'] *, html[data-reduced-motion='true'] *::before, 
 }
 
 /* 计划 tab */
-.plan-layout { display: grid; gap: 16px; margin-bottom: 16px; }
+.plan-layout { display: grid; gap: 16px; margin-bottom: 16px; align-items: start; }
 .plan-layout > .card, .plan-card { align-content: start; min-width: 0; }
 .plan-layout h2, .plan-card h2, .version-list + p, #history-title { margin: 0; }
 #history-title, #plan-title, #cycle-title, #week-title { font-size: 18px; }
