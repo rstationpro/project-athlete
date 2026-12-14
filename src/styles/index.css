@@ -94,6 +94,7 @@ button, a { -webkit-touch-callout: none; }
 .type-gym { color: var(--gym); }
 .type-basketball { color: var(--court); }
 .type-recovery { color: var(--recovery); }
+.type-none { color: var(--muted); }
 .chip.type-gym, .chip.type-basketball, .chip.type-recovery { background: color-mix(in srgb, currentColor 16%, transparent); }
 
 /* ---------- Buttons and controls ---------- */
