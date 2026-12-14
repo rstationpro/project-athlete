@@ -184,6 +184,28 @@ describe('scheduling', () => {
   });
 });
 
+describe('photos', () => {
+  const PNG = 'data:image/png;base64,iVBORw0KGgo=';
+  const photo = (data: string) => ({ id: crypto.randomUUID(), date: MONDAY, data, note: '', createdAt: '2026-12-14T17:00:00.000Z', updatedAt: '2026-12-14T17:00:00.000Z' });
+
+  it('stores valid image data URLs and deletes them', async () => {
+    const repository = await freshRepository();
+    const valid = photo(PNG);
+    await repository.addPhoto(valid);
+    expect(await repository.database.photos.count()).toBe(1);
+    await repository.deletePhoto(valid.id);
+    expect(await repository.database.photos.count()).toBe(0);
+  });
+
+  it('rejects non-image or malformed data before writing', async () => {
+    const repository = await freshRepository();
+    await expect(repository.addPhoto(photo('data:text/html;base64,PGgxPg=='))).rejects.toThrow();
+    await expect(repository.addPhoto(photo('https://example.com/a.png'))).rejects.toThrow();
+    await expect(repository.addPhoto({ ...photo(PNG), date: '2026-02-30' })).rejects.toThrow();
+    expect(await repository.database.photos.count()).toBe(0);
+  });
+});
+
 describe('backup and restore', () => {
   async function repositoryWithSession() {
     const repository = await freshRepository();
