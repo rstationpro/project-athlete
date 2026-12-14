@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { ArrowLeft, CalendarDays, ChartColumn, Construction, House, Trophy, UserRound, type LucideIcon } from 'lucide-react';
 import { Brand, useData } from './context';
@@ -9,7 +9,6 @@ import { repository } from '../db/repository';
 import { localDate } from '../domain/time';
 import { Button } from '../components/ui';
 import { Achievements } from '../features/achievements/Achievements';
-import { Data } from '../features/data/Data';
 import { Today } from '../features/dashboard/Today';
 import { Workout } from '../features/workout/Workout';
 
@@ -26,6 +25,9 @@ const PENDING: Record<PendingTab, { eyebrow: string; title: string; description:
   plan: { eyebrow: 'THE PLAN', title: '训练计划', description: '计划查看、版本编辑、日期调整与训练周期管理正在开发中。' },
   me: { eyebrow: 'SETTINGS', title: '我的', description: '设置、跳跃训练量确认、备份与恢复正在开发中。' },
 };
+
+// Charts (Recharts) load only when the 数据 tab opens, keeping the daily screen light.
+const Data = lazy(() => import('../features/data/Data').then((m) => ({ default: m.Data })));
 
 function NavLinks({ active }: { active: Route }) {
   return (
@@ -124,7 +126,9 @@ export function App() {
         ) : route.tab === 'achievements' ? (
           <Achievements />
         ) : route.tab === 'data' ? (
-          <Data />
+          <Suspense fallback={<p className="muted">正在载入数据…</p>}>
+            <Data />
+          </Suspense>
         ) : (
           <PendingPage tab={route.tab} />
         )}
