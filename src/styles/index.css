@@ -331,6 +331,39 @@ body:has(.workout-shell) .toast { bottom: calc(var(--safe-bottom) + 96px); }
   .calendar-day { min-height: 68px; }
 }
 
+/* ---------- Achievements ---------- */
+.progress-layout { display: grid; gap: 16px; }
+.progress-layout .card .section-heading { margin: 0; }
+.adherence-breakdown { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 0; }
+.adherence-breakdown div { display: grid; justify-items: center; padding: 8px; border-radius: 12px; background: var(--surface-2); }
+.adherence-breakdown dt { color: var(--muted); font-size: 12px; }
+.adherence-breakdown dd { margin: 0; font-size: 20px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.card p.micro svg { display: inline; vertical-align: -2px; color: var(--recovery); }
+.achievement-grid, .record-list, .ledger-list { list-style: none; margin: 0; padding: 0; }
+.achievement-grid { display: grid; gap: 10px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); }
+.achievement { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 12px; padding: 14px; border-radius: var(--radius); border: 1px solid var(--border); background: var(--surface); }
+.achievement-icon { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 12px; background: var(--surface-2); color: var(--muted); }
+.achievement.unlocked { border-color: color-mix(in srgb, var(--accent) 45%, var(--border)); }
+.achievement.unlocked .achievement-icon { background: color-mix(in srgb, var(--accent) 16%, transparent); color: var(--accent); }
+.achievement-body { display: grid; gap: 4px; min-width: 0; }
+.achievement-body > span { color: var(--muted); font-size: 13px; }
+.achievement-body small { color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+.achievement.unlocked .achievement-body small { color: var(--accent); }
+.achievement-track { height: 6px; border-radius: 999px; background: var(--secondary); overflow: hidden; margin-top: 2px; }
+.achievement-track span { display: block; height: 100%; background: var(--accent); }
+.record-list, .ledger-list { display: grid; border-radius: var(--radius); border: 1px solid var(--border); background: var(--surface); overflow: hidden; }
+.record-list li, .ledger-list li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 12px; min-height: 60px; padding: 10px 14px; }
+.record-list li + li, .ledger-list li + li { border-top: 1px solid var(--border); }
+.record-list li > div, .ledger-list li > div { display: grid; min-width: 0; }
+.record-list li > div > span, .ledger-list li > div > span { color: var(--muted); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.record-value { justify-items: end; text-align: right; }
+.record-value strong { font-size: 20px; }
+.record-value small { font-size: 12px; color: var(--muted); margin-left: 3px; }
+.ledger-list li > strong { font-size: 17px; font-variant-numeric: tabular-nums; }
+@media (min-width: 900px) {
+  .progress-layout { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: stretch; }
+}
+
 /* ---------- Modal ---------- */
 .modal {
   width: min(100%, 560px); max-width: 100%; max-height: min(92dvh, 900px); margin: auto auto 0; padding: 0;
