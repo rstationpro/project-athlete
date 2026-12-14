@@ -204,6 +204,54 @@ describe('scheduling', () => {
     expect(moved.template?.type).toBe('basketball');
     expect(moved.plannedDate).toBe(TUESDAY);
     expect((await repository.planForDate(TUESDAY)).template).toBeNull();
+    await expect(repository.reschedule(TUESDAY, '2026-12-27')).rejects.toThrow('没有可移动的训练');
+    await expect(repository.reschedule('2026-12-17', '2026-02-30')).rejects.toThrow('日期无效');
+  });
+
+  it('validates cycle starts: Monday, no overlap, never past a recorded session', async () => {
+    const repository = await freshRepository();
+    const [first] = await repository.database.cycles.toArray();
+    expect(first.startDate).toBe(MONDAY);
+    await expect(repository.setCycleStart(first.id, '2026-12-15')).rejects.toThrow('周一');
+    await expect(repository.setCycleStart(first.id, '2026-13-01')).rejects.toThrow('日期无效');
+    await expect(repository.setCycleStart('missing', MONDAY)).rejects.toThrow('找不到');
+
+    await repository.startSession(MONDAY, READY);
+    await expect(repository.setCycleStart(first.id, '2026-12-21')).rejects.toThrow('已有训练记录');
+
+    await repository.createCycle('2027-03-08', '第二周期'); // adjacent to the first, allowed
+    await expect(repository.createCycle('2026-11-30', '重叠')).rejects.toThrow('重叠'); // would run into the first
+    await expect(repository.createCycle('2027-03-09', '非周一')).rejects.toThrow('周一');
+    await expect(repository.setCycleStart(first.id, '2026-12-21')).rejects.toThrow('重叠');
+    await repository.setCycleStart(first.id, '2026-12-07');
+    expect((await repository.database.cycles.get(first.id))!.startDate).toBe('2026-12-07');
+    expect((await repository.planForDate(MONDAY)).week).toBe(2);
+  });
+
+  it('validates a custom workout before writing it', async () => {
+    const repository = await freshRepository();
+    const template = structuredClone(program[6]);
+    await expect(repository.customWorkout('2026-12-16', { ...template, missions: [{ ...template.missions[0], tasks: [{ ...template.missions[0].tasks[0], exerciseId: 'nope' }] }] })).rejects.toThrow('动作不存在');
+    await expect(repository.customWorkout('2026-12-16', { ...template, title: '' })).rejects.toThrow();
+    expect(await repository.database.overrides.count()).toBe(0);
+    await repository.startSession(MONDAY, READY);
+    await expect(repository.customWorkout(MONDAY, template)).rejects.toThrow('已开始训练');
+    await repository.customWorkout('2026-12-16', template);
+    expect((await repository.planForDate('2026-12-16')).template?.type).toBe('recovery');
+  });
+
+  it('saves plan edits as a new version for the current cycle without touching started sessions', async () => {
+    const repository = await freshRepository();
+    const id = await repository.startSession(MONDAY, READY);
+    const days = structuredClone(program);
+    days[0].missions[1].tasks.pop();
+    const version = await repository.savePlan(days, 'V3 · 调整');
+    const versions = await repository.database.planVersions.orderBy('version').toArray();
+    expect(versions.map((v) => v.version)).toEqual([1, 2]);
+    expect((await repository.planForDate('2026-12-21')).plan.id).toBe(version);
+    const session = (await repository.database.sessions.get(id))!;
+    expect(allTasks(session.snapshot)).toHaveLength(allTasks(program[0]).length);
+    await expect(repository.savePlan(days, '  ')).rejects.toThrow('名称');
   });
 });
 

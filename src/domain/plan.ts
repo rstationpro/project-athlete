@@ -1,0 +1,130 @@
+// Pure plan resolution and plan-edit helpers. The repository and the UI share these so they cannot drift.
+import { exercises } from '../data/program';
+import type { DailyWorkoutTemplate, ExerciseTask, ScheduleOverride, TrainingCycle, TrainingPlanVersion } from '../types/schema';
+import { addDays, cycleWeek, dayIndex } from './time';
+import { allTasks } from './training';
+
+export interface PlanDay {
+  cycle: TrainingCycle | undefined;
+  plan: TrainingPlanVersion;
+  /** null means no training that day (moved away). */
+  template: DailyWorkoutTemplate | null;
+  plannedDate: string;
+  week: number;
+  override: ScheduleOverride | undefined;
+}
+
+/** What is planned on a date: the cycle containing it, that cycle's plan version, and any date override. */
+export function resolvePlanDay(
+  date: string,
+  cycles: TrainingCycle[],
+  versions: TrainingPlanVersion[],
+  overrides: ScheduleOverride[],
+): PlanDay {
+  const sortedCycles = [...cycles].sort((a, b) => a.startDate.localeCompare(b.startDate));
+  const sortedVersions = [...versions].sort((a, b) => a.version - b.version);
+  const cycle = sortedCycles.filter((c) => c.startDate <= date).at(-1) ?? sortedCycles[0];
+  const plan = sortedVersions.find((v) => v.id === cycle?.planVersionId) ?? sortedVersions.at(-1)!;
+  const override = overrides.find((o) => o.id === date);
+  return {
+    cycle,
+    plan,
+    template: override ? override.template : plan.days[dayIndex(date)],
+    plannedDate: override?.originalDate ?? date,
+    week: cycle ? cycleWeek(cycle.startDate, date) : 1,
+    override,
+  };
+}
+
+export const cycleEnd = (cycle: Pick<TrainingCycle, 'startDate' | 'weeks'>) => addDays(cycle.startDate, cycle.weeks * 7 - 1);
+
+export const overlaps = (a: Pick<TrainingCycle, 'startDate' | 'weeks'>, b: Pick<TrainingCycle, 'startDate' | 'weeks'>) =>
+  a.startDate <= cycleEnd(b) && b.startDate <= cycleEnd(a);
+
+const isSprint = (task: ExerciseTask) => exercises[task.exerciseId].name.includes('冲刺');
+
+/** Which fields of a task the plan editor may change. Dose text is regenerated only for these. */
+export function editableFields(task: ExerciseTask) {
+  const kind = exercises[task.exerciseId].kind;
+  if (kind === 'strength') return { sets: true, reps: true, rest: true };
+  if (kind === 'jump' && !isSprint(task)) return { sets: true, reps: false, rest: true };
+  if (kind === 'timed' && task.sets > 1) return { sets: true, reps: false, rest: true };
+  return { sets: false, reps: false, rest: false };
+}
+
+export function doseFor(task: ExerciseTask): string {
+  const kind = exercises[task.exerciseId].kind;
+  const side = task.perSide ? '每侧 ' : '';
+  if (kind === 'timed') return `${side}${task.sets} × ${task.seconds} 秒`;
+  const reps = task.repsMin === task.repsMax ? `${task.repsMin}` : `${task.repsMin}–${task.repsMax}`;
+  return `${side}${task.sets} × ${reps}`;
+}
+
+export type TaskPatch = Partial<Pick<ExerciseTask, 'sets' | 'repsMin' | 'repsMax' | 'rest'>>;
+
+/** Applies an edit to a task, regenerating its dose text when the prescription changed. */
+export function editTask(task: ExerciseTask, patch: TaskPatch): ExerciseTask {
+  const allowed = editableFields(task);
+  const next = { ...task };
+  if (allowed.sets && patch.sets !== undefined) next.sets = patch.sets;
+  if (allowed.reps && patch.repsMin !== undefined) next.repsMin = patch.repsMin;
+  if (allowed.reps && patch.repsMax !== undefined) next.repsMax = patch.repsMax;
+  if (allowed.rest && patch.rest !== undefined) next.rest = patch.rest;
+  const prescription = next.sets !== task.sets || next.repsMin !== task.repsMin || next.repsMax !== task.repsMax;
+  if (prescription) next.dose = doseFor(next);
+  return next;
+}
+
+export interface PlanChange {
+  day: number;
+  dayTitle: string;
+  taskId: string;
+  name: string;
+  from: string;
+  to: string;
+}
+
+export interface PlanDiff {
+  removed: PlanChange[];
+  /** More jump sets than before: added jump intensity, which must be confirmed explicitly. */
+  jumpIncreases: PlanChange[];
+  changed: PlanChange[];
+}
+
+const restText = (t: ExerciseTask) => (t.rest ? ` · 休息 ${t.rest} 秒` : '');
+
+export function planDiff(before: DailyWorkoutTemplate[], after: DailyWorkoutTemplate[]): PlanDiff {
+  const diff: PlanDiff = { removed: [], jumpIncreases: [], changed: [] };
+  before.forEach((day, index) => {
+    const nextTasks = new Map(allTasks(after[index]).map((t) => [t.id, t]));
+    for (const task of allTasks(day)) {
+      const base = { day: index, dayTitle: day.title, taskId: task.id, name: exercises[task.exerciseId].name };
+      const next = nextTasks.get(task.id);
+      if (!next) {
+        diff.removed.push({ ...base, from: task.dose, to: '移除' });
+        continue;
+      }
+      const from = task.dose + restText(task);
+      const to = next.dose + restText(next);
+      if (from === to && next.sets === task.sets) continue;
+      const change = { ...base, from, to };
+      if (exercises[task.exerciseId].kind === 'jump' && next.sets > task.sets) diff.jumpIncreases.push(change);
+      else diff.changed.push(change);
+    }
+  });
+  return diff;
+}
+
+/** Removes one task; a mission left empty is dropped. */
+export function removeTask(day: DailyWorkoutTemplate, taskId: string): DailyWorkoutTemplate {
+  return {
+    ...day,
+    missions: day.missions
+      .map((m) => ({ ...m, tasks: m.tasks.filter((t) => t.id !== taskId) }))
+      .filter((m) => m.tasks.length > 0),
+  };
+}
+
+export function updateTask(day: DailyWorkoutTemplate, taskId: string, patch: TaskPatch): DailyWorkoutTemplate {
+  return { ...day, missions: day.missions.map((m) => ({ ...m, tasks: m.tasks.map((t) => (t.id === taskId ? editTask(t, patch) : t)) })) };
+}
