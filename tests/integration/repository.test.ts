@@ -8,6 +8,7 @@ import type { ReadinessCheck, WorkoutSession } from '../../src/types/schema';
 const READY: ReadinessCheck = { energy: 3, sleep: 3, soreness: 1, fatigue: 1, jointPain: false, ankle: 'good', notes: '' };
 const MONDAY = '2026-12-14';
 const TUESDAY = '2026-12-15';
+const START = '2026-12-14T17:00:00Z';
 
 const freezeAt = (iso: string) => {
   vi.useFakeTimers({ toFake: ['Date'] });
@@ -25,7 +26,7 @@ const taskNamed = (session: WorkoutSession, name: string) =>
 const netXP = async (repository: LocalRepository) =>
   (await repository.database.xp.toArray()).reduce((n, t) => n + t.delta, 0);
 
-beforeEach(() => freezeAt('2026-12-14T17:00:00Z')); // Monday, midday in America/New_York
+beforeEach(() => freezeAt(START)); // Monday, midday in America/New_York
 afterEach(() => vi.useRealTimers());
 
 describe('initialization', () => {
@@ -110,6 +111,28 @@ describe('sessions', () => {
     expect(await netXP(repository)).toBe(70); // warmup 30 + core 40
     const first = await repository.database.achievements.get('first');
     expect(first?.unlockedAt).not.toBeNull(); // adherent via safety adjustment
+  });
+});
+
+describe('abandoned session clock', () => {
+  it('closes a clock left running at the last recorded action, never counting the gap', async () => {
+    const repository = await freshRepository();
+    const id = await repository.startSession(MONDAY, READY);
+    vi.setSystemTime(new Date(Date.parse(START) + 30 * 60_000));
+    await repository.navigate(id, 1); // last action, 30 minutes in
+    vi.setSystemTime(new Date(Date.parse(START) + 7 * 86_400_000)); // app reopened a week later
+    expect(await repository.closeStaleSessions()).toBe(1);
+    const s = (await repository.database.sessions.get(id))!;
+    expect(s).toMatchObject({ activeMs: 30 * 60_000, activeSince: null, status: 'paused' });
+    expect(await repository.closeStaleSessions()).toBe(0);
+  });
+
+  it('leaves a session alone while it is still in use', async () => {
+    const repository = await freshRepository();
+    const id = await repository.startSession(MONDAY, READY);
+    vi.setSystemTime(new Date(Date.parse(START) + 3 * 3_600_000));
+    expect(await repository.closeStaleSessions()).toBe(0);
+    expect((await repository.database.sessions.get(id))!.activeSince).not.toBeNull();
   });
 });
 

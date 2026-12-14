@@ -11,6 +11,7 @@ const root = createRoot(container);
 
 repository
   .initialize()
+  .then(() => repository.closeStaleSessions())
   .then(() =>
     root.render(
       <StrictMode>

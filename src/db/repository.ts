@@ -7,6 +7,8 @@ import {backupSchema,measurementSchema,photoSchema,planVersionSchema,sessionSche
 export const uid=()=>crypto.randomUUID();
 export function defaultSettings():UserSettings{const time=nowISO();return {id:'user',nickname:'运动员',timezone:'America/New_York',weekStart:'monday',weightUnit:'lb',distanceUnit:'cm',defaultRest:90,sound:false,haptics:false,reducedMotion:false,theme:'dark',reminders:false,reminderTime:'18:00',jumpVolumeApproved:false,overloadPercent:2.5,threePointTarget:40,threePointAttempts:30,lastBackup:null,createdAt:time,updatedAt:time};}
 export interface DataRepository { initialize():Promise<void>; exportBackup():Promise<Backup>; importBackup(data:unknown,mode:'merge'|'replace'):Promise<void>; }
+/** A running session with no recorded action for this long is treated as abandoned. */
+export const STALE_SESSION_MS=4*3_600_000;
 export class LocalRepository implements DataRepository {
  constructor(public database:AthleteDB=db){}
  private get tables(){const d=this.database;return [d.settings,d.planVersions,d.cycles,d.overrides,d.sessions,d.measurements,d.photos,d.xp,d.achievements,d.records];}
@@ -18,6 +20,8 @@ export class LocalRepository implements DataRepository {
  async mutate(id:string,fn:(s:WorkoutSession)=>void){const d=this.database;await d.transaction('rw',this.tables,async()=>{const s=await d.sessions.get(id);if(!s)throw new Error('找不到训练记录');fn(s);s.updatedAt=nowISO();await d.sessions.put(sessionSchema.parse(s));await this.reconcile();});}
  async reconcile(){const d=this.database,settings=await this.settings();const [sessions,ledger,measurements,cycles,existing]=await Promise.all([d.sessions.toArray(),d.xp.toArray(),d.measurements.toArray(),d.cycles.toArray(),d.achievements.toArray()]);const now=nowISO();const deltas=rewardDeltas(sessions,ledger,localDate(new Date(),settings.timezone)).map(t=>({...t,id:uid(),createdAt:now}));if(deltas.length)await d.xp.bulkAdd(deltas);const records=detectRecords(sessions,measurements);await d.records.clear();if(records.length)await d.records.bulkPut(records);await d.achievements.bulkPut(achievementState(sessions,[...ledger,...deltas],records,cycles,settings,existing,now));}
  async navigate(id:string,index:number){await this.mutate(id,s=>{s.currentTask=Math.max(0,Math.min(allTasks(s.snapshot).length-1,index));});}
+ /** Sessions left running (app closed mid-workout) stop at their last recorded action: idle time is never counted as training. */
+ async closeStaleSessions(maxIdleMs=STALE_SESSION_MS){const d=this.database,now=Date.now();return d.transaction('rw',this.tables,async()=>{let closed=0;for(const s of await d.sessions.filter(x=>x.activeSince!==null).toArray()){const last=Math.max(Date.parse(s.updatedAt),Date.parse(s.activeSince!));if(now-last<=maxIdleMs)continue;s.activeMs=elapsed(s,last);s.activeSince=null;s.status='paused';if(s.timer?.endAt){s.timer.remainingMs=0;s.timer.endAt=null;}s.updatedAt=nowISO();await d.sessions.put(sessionSchema.parse(s));closed++;}if(closed)await this.reconcile();return closed;});}
  async pause(id:string){await this.mutate(id,s=>{s.activeMs=elapsed(s);s.activeSince=null;s.status='paused';if(s.timer?.endAt){s.timer.remainingMs=timerRemaining(s.timer);s.timer.endAt=null;}});}
  async resume(id:string){await this.mutate(id,s=>{s.status='active';s.activeSince??=nowISO();});}
  async finish(id:string){await this.mutate(id,s=>{s.activeMs=elapsed(s);s.activeSince=null;s.status='finished';s.timer=null;});}
