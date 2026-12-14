@@ -58,4 +58,4 @@ export type TimerState=z.infer<typeof timerSchema>;
 export type Backup=z.infer<typeof backupSchema>;
 export type Category=z.infer<typeof categorySchema>;
 export type ExerciseKind=z.infer<typeof kindSchema>;
-export interface WeeklyReport {startDate:string;endDate:string;completed:number;adjusted:number;missed:number;exercises:number;seconds:number;adherence:number;xp:number;made:number;attempted:number;handlingSeconds:number;records:PersonalRecord[];suggestions:string[];markdown:string}
+export interface WeeklyReport {startDate:string;endDate:string;completed:number;adjusted:number;missed:number;exercises:number;seconds:number;adherence:number|null;xp:number;made:number;attempted:number;handlingSeconds:number;records:PersonalRecord[];suggestions:string[];markdown:string}

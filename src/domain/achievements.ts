@@ -102,6 +102,8 @@ const LOADING_LABELS: Record<string, string> = {
   none: '无负重',
 };
 
+export const protocolLabel = (protocol: string) => LOADING_LABELS[protocol] ?? protocol;
+
 /** Current best per comparable key (exercise + loading/protocol), newest first, in display units. */
 export function currentRecords(records: PersonalRecord[], settings: Pick<UserSettings, 'weightUnit' | 'distanceUnit'>): RecordRow[] {
   const byKey = new Map<string, PersonalRecord[]>();
@@ -117,7 +119,7 @@ export function currentRecords(records: PersonalRecord[], settings: Pick<UserSet
       unit: shown.unit,
       previous: best.previous === null ? null : displayValue(best.previous, best.unit, settings).value,
       date: best.date,
-      protocol: LOADING_LABELS[best.protocol] ?? best.protocol,
+      protocol: protocolLabel(best.protocol),
       improvements: list.filter((r) => r.previous !== null).length,
     });
   }

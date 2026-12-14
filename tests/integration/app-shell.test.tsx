@@ -51,10 +51,18 @@ describe('app shell', () => {
   it('shows unbuilt tabs as in development, without invented data', async () => {
     renderApp();
     await screen.findByRole('heading', { level: 1, name: '今天，向前一步。' });
-    await goTo('#/data');
-    expect(await screen.findByRole('heading', { level: 1, name: '训练数据' })).toBeInTheDocument();
+    await goTo('#/plan');
+    expect(await screen.findByRole('heading', { level: 1, name: '训练计划' })).toBeInTheDocument();
     expect(screen.getByText('此页面正在开发中')).toBeInTheDocument();
-    expect(within(screen.getByRole('navigation', { name: '底部导航' })).getByRole('link', { name: '数据' })).toHaveAttribute('aria-current', 'page');
+    expect(within(screen.getByRole('navigation', { name: '底部导航' })).getByRole('link', { name: '计划' })).toHaveAttribute('aria-current', 'page');
+  });
+
+  it('routes 数据 to the data page', async () => {
+    renderApp();
+    await screen.findByRole('heading', { level: 1, name: '今天，向前一步。' });
+    await goTo('#/data');
+    expect(await screen.findByRole('heading', { level: 1, name: '数据' })).toBeInTheDocument();
+    expect(screen.queryByText('此页面正在开发中')).not.toBeInTheDocument();
   });
 
   it('hides global navigation for an unknown workout and offers a way back', async () => {
