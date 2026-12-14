@@ -113,6 +113,43 @@ describe('sessions', () => {
   });
 });
 
+describe('set slots and undo protection', () => {
+  const set = { weightKg: 40, reps: 10, rir: 2, side: 'both' as const, technique: true };
+
+  it('lets a skipped set use up its slot without counting as completion', async () => {
+    const repository = await freshRepository();
+    const id = await repository.startSession(MONDAY, READY);
+    const task = taskNamed((await repository.database.sessions.get(id))!, '高位下拉');
+    await repository.addSet(id, task.id, { ...set, skipped: false });
+    await repository.addSet(id, task.id, { ...set, skipped: true });
+    await repository.addSet(id, task.id, { ...set, skipped: false });
+    await expect(repository.addSet(id, task.id, { ...set, skipped: true })).rejects.toThrow('已完成全部计划组数');
+    const log = (await repository.database.sessions.get(id))!.tasks[task.id];
+    expect(log.sets).toHaveLength(3);
+    expect(log.status).toBe('partial');
+  });
+
+  it('refuses to reset a task that has recorded performance, keeping its data', async () => {
+    const repository = await freshRepository();
+    const id = await repository.startSession(MONDAY, READY);
+    const task = taskNamed((await repository.database.sessions.get(id))!, '高位下拉');
+    for (let i = 0; i < 3; i++) await repository.addSet(id, task.id, { ...set, skipped: false });
+    expect(await netXP(repository)).toBe(0);
+    await expect(repository.setTaskStatus(id, task.id, 'pending')).rejects.toThrow('训练界面');
+    const log = (await repository.database.sessions.get(id))!.tasks[task.id];
+    expect([log.status, log.sets.length]).toEqual(['completed', 3]);
+  });
+
+  it('still lets a plain check task be unticked', async () => {
+    const repository = await freshRepository();
+    const id = await repository.startSession(MONDAY, READY);
+    const task = taskNamed((await repository.database.sessions.get(id))!, '手臂画圈');
+    await repository.setTaskStatus(id, task.id, 'completed');
+    await repository.setTaskStatus(id, task.id, 'pending');
+    expect((await repository.database.sessions.get(id))!.tasks[task.id].status).toBe('pending');
+  });
+});
+
 describe('scheduling', () => {
   it('moves an unstarted plan onto a recovery day and refuses training days', async () => {
     const repository = await freshRepository();

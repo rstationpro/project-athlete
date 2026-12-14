@@ -403,6 +403,7 @@ body:has(.workout-shell) .toast { bottom: calc(var(--safe-bottom) + 96px); }
 .set-tabs span small { font-size: 9px; font-weight: 600; letter-spacing: 0.1em; }
 .set-tabs span.active { border-color: var(--accent); color: var(--text); }
 .set-tabs span.done { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.set-tabs span.skipped { border-style: dashed; color: var(--muted); }
 .target-line { display: flex; justify-content: space-between; align-items: baseline; margin-top: 8px; }
 .target-line strong { font-size: 24px; }
 .target-line small { font-size: 13px; color: var(--muted); }

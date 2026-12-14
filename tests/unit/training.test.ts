@@ -7,6 +7,7 @@ import {
   allTasks,
   emptyLog,
   fullyComplete,
+  hasRecordedPerformance,
   overloadSuggestion,
   progress,
   totalSets,
@@ -28,6 +29,16 @@ describe('adaptTemplate jump protection', () => {
   it('leaves the sprint uncapped (documented decision) and never mutates the seed', () => {
     expect(jumpSets(5, false)).toEqual([['立定跳远', 2], ['助跑摸高', 2], ['短距离加速冲刺', 3]]);
     expect(allTasks(program[1]).filter((t) => exercises[t.exerciseId].kind === 'jump').map((t) => t.sets)).toEqual([3, 3]);
+  });
+
+  it('states the capped dose openly instead of showing the seed dose', () => {
+    const doses = (approved: boolean) =>
+      allTasks(adaptTemplate(program[1], { ...defaultSettings(), jumpVolumeApproved: approved }))
+        .filter((t) => exercises[t.exerciseId].kind === 'jump')
+        .map((t) => t.dose);
+    expect(doses(false)).toEqual(['2 × 3 · 初始保护（原 3 组）', '2 × 3 · 初始保护（原 3 组）']);
+    expect(doses(true)).toEqual(['3 × 3', '3 × 3']);
+    expect(allTasks(program[1]).find((t) => exercises[t.exerciseId].name === '原地纵跳')?.dose).toBe('3 × 3');
   });
 });
 
@@ -60,20 +71,43 @@ describe('completion and adherence', () => {
 });
 
 describe('set logging', () => {
-  it('derives set status from non-skipped sets, doubling per-side tasks', () => {
+  it('derives status from set slots: completed, partial, skipped, pending', () => {
     const session = makeSession('2026-12-16');
     const task = taskByName(session, '保加利亚分腿蹲');
     const log = emptyLog(task.id);
-    expect(totalSets(task, log)).toBe(4);
+    expect(totalSets(task, log)).toBe(4); // 2 sets per side
     log.sets.push(makeSet({ skipped: true }));
     updateSetStatus(task, log);
     expect(log.status).toBe('in-progress');
-    log.sets.push(makeSet(), makeSet(), makeSet());
+    log.sets.push(makeSet(), makeSet());
     updateSetStatus(task, log);
     expect(log.status).toBe('partial');
     log.sets.push(makeSet());
     updateSetStatus(task, log);
+    expect(log.status).toBe('partial'); // all slots used, one skipped: never "completed"
+    log.sets.splice(0, 1, makeSet());
+    updateSetStatus(task, log);
     expect(log.status).toBe('completed');
+  });
+
+  it('marks a task skipped when every set slot was skipped, and pending when emptied', () => {
+    const session = makeSession('2026-12-14');
+    const task = taskByName(session, '高位下拉');
+    const log = emptyLog(task.id);
+    log.sets.push(makeSet({ skipped: true }), makeSet({ skipped: true }), makeSet({ skipped: true }));
+    updateSetStatus(task, log);
+    expect(log.status).toBe('skipped');
+    log.sets.length = 0;
+    updateSetStatus(task, log);
+    expect(log.status).toBe('pending');
+  });
+
+  it('detects recorded performance of any kind', () => {
+    const log = emptyLog('t');
+    expect(hasRecordedPerformance(log)).toBe(false);
+    expect(hasRecordedPerformance({ ...log, sets: [makeSet()] })).toBe(true);
+    expect(hasRecordedPerformance({ ...log, shooting: { made: 0, attempted: 1, events: [{ made: 0, attempted: 1, side: 'both' }], protocol: '' } })).toBe(true);
+    expect(hasRecordedPerformance({ ...log, handling: { seconds: 0, leftSeconds: 0, rightSeconds: 0, errors: 0, difficulty: 3, standardizedSeconds: null, protocol: '' } })).toBe(false);
   });
 });
 
