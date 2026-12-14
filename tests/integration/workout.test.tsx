@@ -106,6 +106,31 @@ describe('adjust menu', () => {
   });
 });
 
+describe('set adjustment control', () => {
+  it('only changes data when a different set count is chosen', async () => {
+    const { log } = await openAt('2026-12-14T17:00:00Z', '高位下拉');
+    await click(screen.getByRole('button', { name: '训练选项' }));
+    const dialog = await screen.findByRole('dialog');
+    const control = within(dialog).getByLabelText('本次组数');
+    fireEvent.focus(control);
+    fireEvent.blur(control);
+    expect((await log()).safetyAdjusted).toBe(false);
+    expect(within(control).getAllByRole('option').map((o) => o.textContent)).toEqual(['1 组', '2 组', '3 组（计划）']);
+    await act(async () => {
+      fireEvent.change(control, { target: { value: '2' } });
+    });
+    await waitFor(async () => expect((await log()).adjustedSets).toBe(2));
+    expect((await log()).safetyAdjusted).toBe(true);
+  });
+
+  it('is not offered for shooting drills', async () => {
+    await openAt('2026-12-15T17:00:00Z', '近距离投篮定型');
+    await click(screen.getByRole('button', { name: '训练选项' }));
+    const dialog = await screen.findByRole('dialog');
+    expect(within(dialog).queryByLabelText(/组数/)).toBeNull();
+  });
+});
+
 describe('readiness safety', () => {
   it('blocks the jump logger after an ankle complaint and offers an adjustment instead', async () => {
     await openAt('2026-12-15T17:00:00Z', '原地纵跳', { ...READY, ankle: 'sore' });

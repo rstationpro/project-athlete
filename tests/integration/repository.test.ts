@@ -140,6 +140,28 @@ describe('set slots and undo protection', () => {
     expect([log.status, log.sets.length]).toEqual(['completed', 3]);
   });
 
+  it('adjusts planned sets only downward, marks it as an adjustment, and can restore the plan', async () => {
+    const repository = await freshRepository();
+    const id = await repository.startSession(MONDAY, READY);
+    const task = taskNamed((await repository.database.sessions.get(id))!, '高位下拉');
+    const log = async () => (await repository.database.sessions.get(id))!.tasks[task.id];
+
+    await repository.adjustSets(id, task.id, 3, '');
+    expect(await log()).toMatchObject({ safetyAdjusted: false, status: 'pending' });
+    expect((await log()).adjustedSets).toBeUndefined();
+
+    await expect(repository.adjustSets(id, task.id, 4, '')).rejects.toThrow('只能减少');
+    await expect(repository.adjustSets(id, task.id, 0, '')).rejects.toThrow('只能减少');
+
+    await repository.addSet(id, task.id, { ...set, skipped: false });
+    await repository.adjustSets(id, task.id, 1, '肩部疲劳');
+    expect(await log()).toMatchObject({ adjustedSets: 1, safetyAdjusted: true, reason: '肩部疲劳', status: 'completed' });
+
+    await repository.adjustSets(id, task.id, 3, '');
+    expect(await log()).toMatchObject({ safetyAdjusted: false, status: 'partial' });
+    expect((await log()).adjustedSets).toBeUndefined();
+  });
+
   it('still lets a plain check task be unticked', async () => {
     const repository = await freshRepository();
     const id = await repository.startSession(MONDAY, READY);
