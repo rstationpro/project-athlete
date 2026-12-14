@@ -40,3 +40,18 @@ test('desktop width shows the sidebar instead of the bottom bar', async ({ page 
   await goTab(page, '数据');
   await noHorizontalOverflow(page);
 });
+
+test('dropdowns keep the 44px touch target (WebKit ignores min-height on native selects)', async ({ page }) => {
+  await openApp(page);
+  const heights = () => page.evaluate(() => [...document.querySelectorAll('select')].filter((s) => s.offsetParent).map((s) => s.getBoundingClientRect().height));
+  await page.getByRole('button', { name: /开始训练/ }).first().click();
+  await expect(page.getByRole('dialog')).toBeVisible();
+  const readiness = await heights();
+  expect(readiness.length).toBeGreaterThan(0);
+  for (const h of readiness) expect(h).toBeGreaterThanOrEqual(44);
+  await page.getByRole('dialog').getByRole('button', { name: '关闭窗口' }).click();
+  await goTab(page, '我的');
+  const settings = await heights();
+  expect(settings.length).toBeGreaterThan(0);
+  for (const h of settings) expect(h).toBeGreaterThanOrEqual(44);
+});
