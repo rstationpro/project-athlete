@@ -1,0 +1,208 @@
+import type {Category,DailyWorkoutTemplate,ExerciseDefinition,ExerciseKind,ExerciseTask,Mission} from '../types/schema';
+// Approved V3 targets. Session adaptation never mutates these seed objects.
+const rows: [string,string,string,string,Category,string][] = [
+ ['上肢增肌与核心','gym','健身房','60–75 分钟','strength','发展胸部、肩宽、背部、手臂与腹部'],
+ ['篮球技术与弹跳专项','basketball','篮球场','60–90 分钟','power','提升弹跳、控球、投篮与个人进攻'],
+ ['下肢力量与核心','gym','健身房','60–75 分钟','strength','提升下肢相对力量、后链力量与稳定性'],
+ ['篮球技术专项','basketball','篮球场','60–75 分钟','handling','低强度技术日：弱手、投篮、脚步和节奏；不安排最大强度跳跃或冲刺'],
+ ['上肢塑形与核心','gym','健身房','60–75 分钟','strength','发展肩宽、胸背、手臂线条与腹部'],
+ ['篮球实战与爆发力','basketball','篮球场','75–90 分钟','game','发展加速、助跑弹跳、实战控球与比赛表现'],
+ ['休息与身体恢复','recovery','家中或户外','20–30 分钟 · 自选','recovery','轻松活动、恢复身体；休息也是计划的一部分'],
+];
+// name | dosage | sets | min reps | max reps | rest seconds | kind | duration seconds | per side | shot target | target mode
+const raw: [string,Category,string][] [] = [
+ [ ['动态热身','warmup',`跑步机慢走|5 分钟|1|0|0|0|timed|300
+手臂画圈|前后各 15 次
+弹力带水平拉伸|2 组 × 15 次|2|15|15
+肩胛俯卧撑|2 组 × 10 次|2|10|10
+轻重量上斜卧推|2 组|2`], ['上肢增肌','strength',`上斜哑铃卧推|3 × 8–12|3|8|12|120|strength
+平板哑铃卧推|3 × 8–12|3|8|12|120|strength
+高位下拉|3 × 8–12|3|8|12|90|strength
+坐姿绳索划船|3 × 10–12|3|10|12|90|strength
+哑铃侧平举|3 × 12–15|3|12|15|60|strength
+绳索面拉|2 × 12–15|2|12|15|60|strength
+哑铃二头肌弯举|2 × 10–12|2|10|12|60|strength`],['核心训练','core',`绳索卷腹|3 × 12–15|3|12|15|60|strength
+平板支撑|2 × 45 秒|2|0|0|45|timed|45`]],
+ [['动态热身','warmup',`慢跑|3 分钟|1|0|0|0|timed|180
+脚踝活动|每侧 10 次|1|10|10|0|check|0|1
+动态摆腿|每侧 10 次|1|10|10|0|check|0|1
+行进间弓步|每侧 8 次|1|8|8|0|check|0|1
+横向滑步|2 × 15 米|2
+渐进式加速跑|2 × 15 米|2`],['弹跳专项','power',`原地纵跳|3 × 3|3|3|3|120|jump
+助跑摸高|3 × 3|3|3|3|120|jump`],['运球专项','handling',`左右手低位大力运球|每侧 60 秒|1|0|0|0|handling|60|1
+左右手高位运球|每侧 45 秒|1|0|0|0|handling|45|1
+体前交叉变向|60 秒|1|0|0|0|handling|60
+胯下运球|60 秒|1|0|0|0|handling|60
+背后运球|60 秒|1|0|0|0|handling|60
+组合变向运球|2 分钟|1|0|0|0|handling|120
+弱侧手运球|3 分钟|1|0|0|0|handling|180
+行进间变速变向|5 分钟|1|0|0|0|handling|300`],['投篮及突破','shooting',`近距离投篮定型|命中 25 球|1|0|0|0|shooting|0|0|25|makes
+中距离投篮|命中 25 球|1|0|0|0|shooting|0|0|25|makes
+三分球投篮|命中 20 球|1|0|0|0|shooting|0|0|20|makes
+左右手突破上篮|每侧命中 10 球|1|0|0|0|shooting|0|1|20|makes
+罚球|20 次出手|1|0|0|0|shooting|0|0|20|attempts`]],
+ [['动态热身','warmup',`固定单车|5 分钟|1|0|0|0|timed|300
+脚踝背屈活动|每侧 10 次|1|10|10|0|check|0|1
+90/90 髋关节旋转|每侧 10 次|1|10|10|0|check|0|1
+徒手臀桥|2 × 12|2|12|12
+徒手深蹲|2 × 10|2|10|10
+轻重量杠铃深蹲|2–3 组|2`],['下肢力量','strength',`杠铃深蹲|3 × 5–6|3|5|6|180|strength
+罗马尼亚硬拉|3 × 8|3|8|8|120|strength
+保加利亚分腿蹲|每侧 2 × 8|2|8|8|120|strength|0|1
+坐姿腿弯举|2 × 10–12|2|10|12|90|strength
+站姿提踵|3 × 12–15|3|12|15|60|strength
+胫骨前肌提拉|2 × 15|2|15|15|60|strength`],['核心与稳定性','core',`绳索抗旋转推举|每侧 3 × 10|3|10|10|60|strength|0|1
+侧平板支撑|每侧 2 × 30 秒|2|0|0|45|timed|30|1`]],
+ [['动态热身','warmup',`轻松慢跑|3 分钟|1|0|0|0|timed|180
+脚踝活动|每侧 10 次|1|10|10|0|check|0|1
+肩关节环绕|各 15 次
+手腕活动|1 分钟|1|0|0|0|timed|60
+近距离热身投篮|3 分钟|1|0|0|0|timed|180`],['运球专项','handling',`左右手大力运球|每侧 60 秒|1|0|0|0|handling|60|1
+体前交叉变向|2 分钟|1|0|0|0|handling|120
+胯下及背后组合运球|3 分钟|1|0|0|0|handling|180
+弱侧手专项|5 分钟|1|0|0|0|handling|300
+绕桩运球|5 分钟|1|0|0|0|handling|300
+犹豫步及节奏变化|5 分钟|1|0|0|0|handling|300`],['投篮及进攻脚步','shooting',`近距离投篮定型|命中 25 球|1|0|0|0|shooting|0|0|25|makes
+接球中距离投篮|命中 25 球|1|0|0|0|shooting|0|0|25|makes
+接球三分投篮|命中 25 球|1|0|0|0|shooting|0|0|25|makes
+运球一步急停跳投|命中 15 球|1|0|0|0|shooting|0|0|15|makes
+后撤步投篮|命中 10 球|1|0|0|0|shooting|0|0|25|makes
+弱侧手上篮|命中 10 球|1|0|0|0|shooting|0|0|10|makes
+罚球|20 次出手|1|0|0|0|shooting|0|0|20|attempts`]],
+ [['动态热身','warmup',`固定单车|5 分钟|1|0|0|0|timed|300
+弹力带水平拉伸|2 × 15|2|15|15
+肩关节环绕|各 15 次
+肩胛俯卧撑|2 × 10|2|10|10
+轻重量哑铃卧推|2 组|2`],['上肢塑形','strength',`平板哑铃卧推|3 × 8–12|3|8|12|120|strength
+引体向上或高位下拉|3 × 8–12|3|8|12|120|strength
+哑铃肩上推举|3 × 8–10|3|8|10|90|strength
+绳索夹胸|2 × 12–15|2|12|15|60|strength
+哑铃侧平举|3 × 12–15|3|12|15|60|strength
+单臂哑铃划船|每侧 3 × 10|3|10|10|90|strength|0|1
+锤式弯举|2 × 10–12|2|10|12|60|strength
+绳索三头肌下压|3 × 12|3|12|12|60|strength`],['核心训练','core',`悬垂举腿|3 × 8–12|3|8|12|60|strength
+死虫式|每侧 2 × 10|2|10|10|45|strength|0|1`]],
+ [['动态热身','warmup',`慢跑|5 分钟|1|0|0|0|timed|300
+动态摆腿|每侧 10 次|1|10|10|0|check|0|1
+行进间弓步|每侧 8 次|1|8|8|0|check|0|1
+横向滑步|2 × 15 米|2
+渐进式加速跑|3 × 15 米|3
+轻强度上篮|每侧 10 次|1|10|10|0|check|0|1`],['弹跳及爆发力','power',`立定跳远|3 × 3|3|3|3|120|jump
+助跑摸高|3 × 3|3|3|3|120|jump
+短距离加速冲刺|3 × 15 米|3|0|0|90|jump`],['运球及实战技术','game',`左右手组合运球|3 分钟|1|0|0|0|handling|180
+行进间变速变向|5 分钟|1|0|0|0|handling|300
+突破及对抗终结|5 分钟|1|0|0|0|timed|300
+防守滑步|2 × 20 秒，休息 60 秒|2|0|0|60|timed|20
+实战速度投篮|命中 20 球|1|0|0|0|shooting|0|0|20|makes
+野球或模拟比赛|30–45 分钟|1|0|0|0|game|1800
+罚球|20 次出手|1|0|0|0|shooting|0|0|20|attempts`]],
+ [['主动恢复','recovery',`轻松散步|15–20 分钟|1|0|0|0|timed|900
+髋屈肌拉伸|每侧 2 × 30 秒|2|0|0|0|timed|30|1
+大腿前侧拉伸|每侧 2 × 30 秒|2|0|0|0|timed|30|1
+大腿后侧拉伸|每侧 2 × 30 秒|2|0|0|0|timed|30|1
+小腿拉伸|每侧 2 × 30 秒|2|0|0|0|timed|30|1
+胸椎旋转|每侧 10 次|1|10|10|0|check|0|1
+轻柔脚踝活动|2 × 10|2|10|10`]],
+];
+// Original concise coaching cues. No third-party images or invented media URLs.
+const cues: Record<string,[string,string,string,string]> = {
+'跑步机慢走':['Treadmill walk','下肢','跑步机','从舒适速度开始，身体直立，步幅自然，不依赖扶手承重。'],
+'手臂画圈':['Arm circles','肩部','徒手','双臂侧平举，由小到大缓慢画圈，前后方向分别完成。'],
+'弹力带水平拉伸':['Band pull-apart','上背','弹力带','双手持带与肩同高，肘微屈，向两侧拉开并控制回程。'],
+'肩胛俯卧撑':['Scapular push-up','前锯肌','徒手','支撑位保持肘伸直，肩胛缓慢靠近后主动推开地面。'],
+'上斜哑铃卧推':['Incline dumbbell press','上胸','哑铃、上斜凳','凳背约 15–30 度，肩胛稳定，哑铃下放到舒适深度，向上推起。'],
+'平板哑铃卧推':['Dumbbell bench press','胸部','哑铃、卧推凳','双脚稳踩地面，肩胛后收，前臂近垂直，控制下放并推起。'],
+'高位下拉':['Lat pulldown','背阔肌','高位下拉器','躯干稳定，肘向下拉至身体两侧，拉杆接近上胸，再缓慢还原。'],
+'坐姿绳索划船':['Seated cable row','上背','绳索器械','保持脊柱中立，向髋部方向拉肘，避免后仰借力。'],
+'哑铃侧平举':['Dumbbell lateral raise','三角肌中束','哑铃','肘微屈，手臂略在身体前方，抬至舒适肩高，缓慢下放。'],
+'绳索面拉':['Cable face pull','后三角肌','绳索器械','绳索设在面部高度，拉向眼睛两侧，外旋手臂，保持颈部放松。'],
+'哑铃二头肌弯举':['Dumbbell curl','肱二头肌','哑铃','肘靠近身体，弯举时避免摆动躯干，控制下放。'],
+'绳索卷腹':['Cable crunch','腹肌','绳索器械','髋部保持稳定，通过躯干卷曲缩短肋骨到骨盆距离，避免用手拉绳。'],
+'平板支撑':['Plank','核心','垫子','肘在肩下，收紧臀腹，保持头、躯干、髋部成一直线。'],
+'慢跑':['Jog','下肢','运动鞋','采用轻松可交谈的速度，步幅自然，平稳落地。'],
+'脚踝活动':['Ankle mobility','踝周肌群','徒手','扶稳支撑，在无痛范围内缓慢屈伸和画圈，不强行压到末端。'],
+'动态摆腿':['Leg swings','髋部','徒手','扶稳支撑，骨盆稳定，前后摆腿逐渐扩大无痛幅度。'],
+'行进间弓步':['Walking lunge','臀腿','徒手','向前迈步，膝盖沿脚尖方向，躯干稳定，前脚发力起身。'],
+'横向滑步':['Lateral shuffle','臀腿','球场','屈髋屈膝，侧向移动不交叉脚，重心保持平稳。'],
+'渐进式加速跑':['Progressive acceleration','下肢','球场','从慢速逐步加速，在规定距离后留足减速空间。'],
+'原地纵跳':['Standing vertical jump','下肢','平整场地','双脚站稳，下蹲摆臂起跳，轻柔屈髋屈膝落地，每次重新站稳。'],
+'助跑摸高':['Approach jump','下肢','篮架或标尺','固定助跑步数，最后两步平稳转换，起跳摸高，落地缓冲并站稳。'],
+'固定单车':['Stationary bike','下肢','固定单车','调整座高使最低点膝微屈，用低阻力平稳踩踏。'],
+'脚踝背屈活动':['Ankle dorsiflexion','踝周肌群','墙面','脚跟着地，膝沿第二脚趾方向前移，保持足弓，勿强压疼痛点。'],
+'90/90 髋关节旋转':['90/90 hip rotation','髋部','垫子','坐姿双膝约 90 度，双腿慢慢转向另一侧，保持无痛活动范围。'],
+'徒手臀桥':['Glute bridge','臀肌','垫子','仰卧屈膝，脚掌着地，用臀部抬起髋部，不以腰部过度后伸代偿。'],
+'徒手深蹲':['Bodyweight squat','股四头肌','徒手','脚掌三点着地，屈髋屈膝坐下，膝随脚尖方向，保持躯干稳定。'],
+'杠铃深蹲':['Barbell squat','股四头肌','杠铃、深蹲架','安全杆调到合适高度，腹部支撑，膝随脚尖方向，下蹲到可控制深度再起身。'],
+'罗马尼亚硬拉':['Romanian deadlift','腘绳肌','杠铃','膝微屈，髋向后移，杠铃贴近腿，脊柱中立，感到后侧拉伸后伸髋。'],
+'保加利亚分腿蹲':['Bulgarian split squat','臀腿','哑铃、训练凳','后脚放稳在凳上，前脚全掌着地，垂直下蹲后由前腿推起。'],
+'坐姿腿弯举':['Seated leg curl','腘绳肌','腿弯举器','膝关节对准器械轴心，臀部贴座椅，屈膝拉回后缓慢还原。'],
+'站姿提踵':['Standing calf raise','小腿','提踵器或徒手','扶稳支撑，脚掌均匀受力，抬高脚跟后控制下放，不弹震。'],
+'胫骨前肌提拉':['Tibialis raise','胫骨前肌','墙面','背靠墙，脚跟着地，抬起脚尖再缓慢放下。'],
+'绳索抗旋转推举':['Pallof press','核心','绳索器械','侧对绳索站稳，双手从胸前推出，保持躯干不随阻力旋转。'],
+'侧平板支撑':['Side plank','侧腹','垫子','侧卧肘在肩下，抬起髋部，头肩髋脚成一直线，必要时屈膝支撑。'],
+'肩关节环绕':['Shoulder circles','肩部','徒手','双肩缓慢向上、向后、向下环绕，颈部保持放松。'],
+'手腕活动':['Wrist mobility','前臂','徒手','缓慢屈伸、旋转手腕，在无痛范围活动，避免强行扳压。'],
+'哑铃肩上推举':['Dumbbell overhead press','三角肌','哑铃','肋骨与骨盆对齐，从肩侧推起，手腕中立，避免塌腰。'],
+'绳索夹胸':['Cable fly','胸部','绳索器械','肘微屈且角度稳定，双手向胸前合拢，控制打开至舒适范围。'],
+'单臂哑铃划船':['One-arm dumbbell row','背阔肌','哑铃、训练凳','另一手稳固支撑，脊柱中立，肘向髋部拉，不扭转躯干。'],
+'锤式弯举':['Hammer curl','肱肌','哑铃','掌心相对，肘靠近身体，控制弯举，手腕保持中立。'],
+'绳索三头肌下压':['Triceps pushdown','肱三头肌','绳索器械','肘固定在身体两侧，仅伸展前臂下压，控制还原。'],
+'悬垂举腿':['Hanging leg raise','腹肌','单杠','肩胛主动稳定，以腹部带动骨盆后倾抬腿，避免摆荡；可改屈膝。'],
+'死虫式':['Dead bug','核心','垫子','仰卧抬起四肢，保持腰部位置稳定，缓慢伸展对侧手脚再回位。'],
+'立定跳远':['Standing broad jump','下肢','平整场地','双脚平行，摆臂蹬地向前跳，双脚落地屈髋屈膝缓冲。'],
+'短距离加速冲刺':['Short acceleration sprint','下肢','平整跑道','确认场地与减速空间，逐步加速，脚落在身体附近，保持动作质量。'],
+'防守滑步':['Defensive slide','臀腿','球场','降低重心，脚步短而快，脚不交叉，膝盖对齐脚尖。'],
+'野球或模拟比赛':['Pickup basketball','全身','篮球、球场','先充分热身，逐渐进入比赛强度，定期补水，疲劳时减少对抗。'],
+'轻松散步':['Easy walk','下肢','舒适鞋','以可轻松交谈的速度行走，选择平整路线。'],
+'髋屈肌拉伸':['Hip flexor stretch','髋屈肌','垫子','半跪位轻收骨盆，身体稍向前移，感到髋前轻微拉伸。'],
+'大腿前侧拉伸':['Quadriceps stretch','股四头肌','支撑物','扶稳支撑，屈膝轻握脚踝，双膝靠近，避免腰部过度后伸。'],
+'大腿后侧拉伸':['Hamstring stretch','腘绳肌','垫子','一腿伸出、膝微屈，髋部前倾至轻微拉伸，背部保持自然。'],
+'小腿拉伸':['Calf stretch','小腿','墙面','扶墙弓步，后脚跟着地、脚尖向前，缓慢前移重心。'],
+'胸椎旋转':['Thoracic rotation','胸椎周围','垫子','侧卧屈膝叠放，胸部缓慢向另一侧打开，骨盆尽量稳定。'],
+};
+const ballCues:Record<string,[string,string]>={
+'左右手低位大力运球':['Low power dribble','降低重心，球在膝附近反弹，用指腹控制，左右手分别完成。'],
+'左右手高位运球':['High dribble','球反弹至腰附近，手掌不托球，左右手分别控制。'],
+'体前交叉变向':['Crossover','球从身体前方快速换手，肩髋配合变向，眼睛向前。'],
+'胯下运球':['Between-the-legs dribble','前后站姿，球从两腿之间换手，重心保持低而稳定。'],
+'背后运球':['Behind-the-back dribble','球从臀部后方换手，避免将球甩离身体。'],
+'组合变向运球':['Combination dribble','串联体前、胯下与背后动作，先稳定控球，再提高节奏。'],
+'弱侧手运球':['Weak-hand dribble','用非惯用手连续控球，抬头观察，降低速度以保证控制。'],
+'行进间变速变向':['Change of pace dribble','在规定路线交替快慢和方向，每次变向保持球在可控范围。'],
+'左右手大力运球':['Power dribble','双脚站稳，以指腹发力向下运球，左右手分别训练。'],
+'胯下及背后组合运球':['Between-behind combo','依次完成胯下和背后换手，步伐与球的节奏一致。'],
+'弱侧手专项':['Weak-hand control','用非惯用手完成低位、高位和移动控球，先追求稳定。'],
+'绕桩运球':['Cone dribble','绕固定标志物变向，视线抬起，保持一致路线便于比较。'],
+'犹豫步及节奏变化':['Hesitation dribble','短暂停顿抬高重心，再降低重心启动，保持合法运球。'],
+'左右手组合运球':['Two-hand combinations','左右手交替完成变向组合，保持抬头与稳定节奏。'],
+'近距离投篮定型':['Form shooting','靠近篮筐，投篮手在球下，辅助手轻扶，伸展手臂并自然压腕。'],
+'中距离投篮':['Mid-range shooting','固定投篮点位，双脚平衡，统一出手节奏，记录命中与出手。'],
+'三分球投篮':['Three-point shooting','记录使用的三分线标准，保持下肢到出手的连贯发力。'],
+'左右手突破上篮':['Both-hand layup','从左右两侧分别突破上篮，最后两步有节奏，控制落地。'],
+'罚球':['Free throw','采用固定站位与准备动作，每次保持同样的出手节奏。'],
+'接球中距离投篮':['Catch-and-shoot mid-range','接球前准备脚步，接球后平衡起投，保持固定点位。'],
+'接球三分投篮':['Catch-and-shoot three','接球前准备双脚，连贯起投，记录球场三分线标准。'],
+'运球一步急停跳投':['One-dribble pull-up','一次运球后平稳制动，在重心稳定后出手，低强度练习。'],
+'后撤步投篮':['Step-back shot','轻度后撤创造空间，双脚重新稳定后起投，避免大幅冲击。'],
+'弱侧手上篮':['Weak-hand layup','用非惯用手终结，先慢速熟悉脚步，再逐渐衔接。'],
+'实战速度投篮':['Game-speed shooting','模拟接球或移动后的出手，保证动作质量，疲劳时降低速度。'],
+'近距离热身投篮':['Warm-up shooting','篮下轻松出手，逐渐找回手感，避免大强度起跳。'],
+'轻强度上篮':['Easy layup','左右侧轻松上篮，控制速度与落地强度。'],
+'突破及对抗终结':['Contact finishing','先无对抗熟悉路线，再增加轻度对抗，避免危险身体接触。'],
+};
+const alias:Record<string,string>={'轻重量上斜卧推':'上斜哑铃卧推','轻重量哑铃卧推':'平板哑铃卧推','轻重量杠铃深蹲':'杠铃深蹲','轻松慢跑':'慢跑','轻柔脚踝活动':'脚踝活动','引体向上或高位下拉':'高位下拉'};
+export const exercises:Record<string,ExerciseDefinition>={};
+function stableId(name:string){return 'ex-'+Array.from(name).map(c=>c.codePointAt(0)!.toString(36)).join('-');}
+export const program:DailyWorkoutTemplate[]=raw.map((missions,day)=>({id:`v3-day-${day}`,day,title:rows[day][0],type:rows[day][1] as DailyWorkoutTemplate['type'],location:rows[day][2],duration:rows[day][3],objective:rows[day][5],missions:missions.map(([title,category,lines],mi):Mission=>({id:`d${day}-m${mi}`,title,category,tasks:lines.split('\n').map((line,ti):ExerciseTask=>{
+ const [name,dose,sets='1',min='0',max=min,rest='0',kind='check',seconds='0',side='0',target,mode]=line.split('|');
+ const exerciseId=stableId(name), cue=cues[alias[name]||name], ball=ballCues[name];
+ if(!cue&&!ball)throw new Error('Missing instructions: '+name);
+ exercises[exerciseId]??={id:exerciseId,name,english:cue?.[0]||ball[0],kind:kind as ExerciseKind,category,primary:[cue?.[1]||'篮球技术'],secondary:category==='strength'?['核心稳定']:[],equipment:(cue?.[2]||'篮球、球场').split('、'),objective:category==='warmup'?'提高体温与动作准备':category==='recovery'?'舒适活动与恢复':ball?'提升动作控制与技术一致性':`发展${cue?.[1]}与动作控制`,instructions:[cue?.[3]||ball[1]],breathing:'保持自然呼吸；力量动作发力时呼气、回程吸气，避免长时间憋气。',mistakes:ball?['只盯球而忽视场地','疲劳后动作变形仍追求速度']:['失去躯干稳定','借力、弹震或强求动作幅度'],safety:'出现疼痛、关节不稳或症状加重时停止该动作，选择无痛替代；必要时咨询专业医护。',alternatives:[],loading:/哑铃|锤式|保加利亚/.test(name)?'single-dumbbell':/杠铃|硬拉|绳索|下拉|坐姿腿/.test(name)?'total':kind==='strength'?'bodyweight':'none'};
+ return {id:`d${day}-m${mi}-t${ti}`,exerciseId,dose,sets:+sets,repsMin:+min,repsMax:+max,rest:+rest,seconds:+seconds,perSide:side==='1',optional:day===6,...(target?{target:+target,targetMode:mode as 'makes'|'attempts'}:{})};
+})}))}));
+// Same exercise occurs in warmup and work sets; preserve the most specific logging kind.
+for(const d of program)for(const m of d.missions)for(const t of m.tasks){const e=exercises[t.exerciseId];if(m.category==='strength'||m.category==='core')e.category=m.category;}
+program[3].missions[2].tasks.find(t=>exercises[t.exerciseId].name==='后撤步投篮')!.target=10;
+for(const e of Object.values(exercises))e.alternatives=Object.values(exercises).filter(x=>x.id!==e.id&&x.kind===e.kind&&(x.primary[0]===e.primary[0]||x.category===e.category)).slice(0,4).map(x=>x.id);
+export const exerciseList=Object.values(exercises);
+export const categoryLabels:Record<Category,string>={warmup:'动态热身',strength:'力量训练',core:'核心训练',power:'弹跳爆发力',handling:'运球专项',shooting:'投篮专项',game:'篮球实战',recovery:'主动恢复'};
