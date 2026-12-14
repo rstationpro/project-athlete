@@ -12,3 +12,7 @@ backup round-trip, app-shell render) and the production build. A deliberate muta
 jump cap altered) failed 6 tests as expected. E2E (Playwright Chromium/WebKit) is not set up yet. A manual
 Chromium headless screenshot review at 320/390/1280 px was done, but those screenshots are not committed and are
 not physical iPhone tests.
+
+2026-12-14 (end of Phase 2): `npm run check` passes with 72 tests in 8 files, including `tests/integration/workout.test.tsx`,
+which drives the real focus-mode UI (set skip/undo, shooting, safety skip, readiness block, set adjustment). Manual headless
+Chromium review of every logger kind at 390px with a fixed clock. Still no Playwright e2e suite.
