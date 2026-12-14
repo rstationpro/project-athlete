@@ -1,6 +1,6 @@
 import { lazy, Suspense, useEffect, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { ArrowLeft, CalendarDays, ChartColumn, Construction, House, Trophy, UserRound, type LucideIcon } from 'lucide-react';
+import { ArrowLeft, CalendarDays, ChartColumn, House, Trophy, UserRound, type LucideIcon } from 'lucide-react';
 import { Brand, useData } from './context';
 import { HOME, routeHash, TABS, type Route, type Tab } from './routes';
 import { useHashRoute } from './useHashRoute';
@@ -10,6 +10,7 @@ import { localDate } from '../domain/time';
 import { Button } from '../components/ui';
 import { Achievements } from '../features/achievements/Achievements';
 import { Me } from '../features/settings/Me';
+import { Plan } from '../features/training-plan/Plan';
 import { Today } from '../features/dashboard/Today';
 import { Workout } from '../features/workout/Workout';
 
@@ -21,10 +22,6 @@ const TAB_ICONS: Record<Tab, LucideIcon> = {
   me: UserRound,
 };
 
-type PendingTab = Exclude<Tab, 'today' | 'achievements' | 'data' | 'me'>;
-const PENDING: Record<PendingTab, { eyebrow: string; title: string; description: string }> = {
-  plan: { eyebrow: 'THE PLAN', title: '训练计划', description: '计划查看、版本编辑、日期调整与训练周期管理正在开发中。' },
-};
 
 // Charts (Recharts) load only when the 数据 tab opens, keeping the daily screen light.
 const Data = lazy(() => import('../features/data/Data').then((m) => ({ default: m.Data })));
@@ -46,24 +43,6 @@ function NavLinks({ active }: { active: Route }) {
   );
 }
 
-function PendingPage({ tab }: { tab: PendingTab }) {
-  const page = PENDING[tab];
-  return (
-    <>
-      <div className="page-heading">
-        <div>
-          <p className="eyebrow">{page.eyebrow}</p>
-          <h1>{page.title}</h1>
-        </div>
-      </div>
-      <div className="empty">
-        <Construction size={32} aria-hidden="true" />
-        <h3>此页面正在开发中</h3>
-        <p>{page.description}</p>
-      </div>
-    </>
-  );
-}
 
 /** Waits for the session to reach the shared live data so a just-started workout never flashes "not found". */
 function WorkoutRoute({ id, onExit }: { id: string; onExit: () => void }) {
@@ -132,7 +111,7 @@ export function App() {
             <Data />
           </Suspense>
         ) : (
-          <PendingPage tab={route.tab} />
+          <Plan />
         )}
       </main>
       <nav className="bottom-nav" aria-label="底部导航">

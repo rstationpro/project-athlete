@@ -553,3 +553,42 @@ html[data-reduced-motion='true'] *, html[data-reduced-motion='true'] *::before, 
   .me-layout { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
   .me-layout > .card:nth-child(3) { grid-row: span 2; }
 }
+
+/* 计划 tab */
+.plan-layout { display: grid; gap: 16px; margin-bottom: 16px; }
+.plan-layout > .card, .plan-card { align-content: start; min-width: 0; }
+.plan-layout h2, .plan-card h2, .version-list + p, #history-title { margin: 0; }
+#history-title, #plan-title, #cycle-title, #week-title { font-size: 18px; }
+#history-title svg { display: inline; vertical-align: -3px; margin-right: 4px; }
+.plan-card { margin-bottom: 16px; }
+.day-tabs { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; padding: 4px; border-radius: 14px; background: var(--surface-2); border: 1px solid var(--border); }
+.day-tabs button { min-height: var(--control); border-radius: 10px; color: var(--muted); font-weight: 600; font-size: 14px; }
+.day-tabs button.active { background: var(--secondary); color: var(--text); }
+.plan-day-title { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 4px 0 0; }
+.plan-mission h3 { font-size: 15px; margin: 12px 0 6px; color: var(--muted); }
+.plan-mission ul { list-style: none; margin: 0; padding: 0; border: 1px solid var(--border); border-radius: 14px; overflow: hidden; }
+.plan-task { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; padding: 10px 12px; min-height: 56px; }
+.plan-task + .plan-task { border-top: 1px solid var(--border); }
+.plan-task > div:first-child { display: grid; min-width: 0; }
+.plan-task > div:first-child span { font-size: 13px; }
+.task-edit { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px; }
+.task-edit label { display: grid; gap: 2px; font-size: 11px; color: var(--muted); }
+.task-edit select, .task-edit input { min-height: var(--control); font-size: 16px; padding: 0 8px; border-radius: 10px; border: 1px solid var(--border); background: var(--surface-2); color: var(--text); }
+.task-edit input { width: 72px; }
+.schedule-list li { grid-template-columns: 52px minmax(0, 1fr) auto; }
+.schedule-list li.is-today { background: color-mix(in srgb, var(--accent) 6%, transparent); }
+.schedule-date { display: grid; font-size: 13px; }
+.schedule-date small { color: var(--muted); font-size: 12px; }
+.schedule-list li > div > strong { font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.schedule-list .chip { min-height: 20px; padding: 1px 8px; font-size: 11px; }
+.version-badge { display: grid; place-items: center; min-width: 40px; height: 32px; border-radius: 10px; background: var(--secondary); font-weight: 700; font-size: 13px; }
+.change-group { display: grid; gap: 6px; margin: 12px 0; }
+.change-group h3 { display: flex; align-items: center; gap: 6px; margin: 0; font-size: 15px; }
+.change-group.warning { padding: 10px 12px; border-radius: 12px; background: color-mix(in srgb, var(--court) 10%, transparent); border: 1px solid color-mix(in srgb, var(--court) 35%, transparent); }
+.change-group.warning h3 svg { color: var(--court); }
+.change-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; font-size: 13px; }
+.change-list li { display: grid; }
+.change-list span { color: var(--muted); }
+@media (min-width: 1100px) {
+  .plan-layout { grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr); }
+}

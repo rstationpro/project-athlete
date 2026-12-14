@@ -66,7 +66,12 @@ describe('plan editing', () => {
     expect(diff.removed.map((c) => c.name)).toEqual(['绳索面拉']);
     expect(diff.jumpIncreases).toMatchObject([{ name: '原地纵跳', from: '3 × 3 · 休息 120 秒', to: '4 × 3 · 休息 120 秒' }]);
     expect(diff.changed).toMatchObject([{ name: '哑铃侧平举', to: '3 × 12–15 · 休息 90 秒' }]);
-    expect(planDiff(before, structuredClone(program))).toEqual({ removed: [], jumpIncreases: [], changed: [] });
+    expect(planDiff(before, structuredClone(program))).toEqual({ removed: [], added: [], jumpIncreases: [], changed: [] });
+    // Restoring the original reports what comes back; a returning jump task is added jump intensity.
+    after[1] = removeTask(after[1], task(1, '助跑摸高').id);
+    const restore = planDiff(after, before);
+    expect(restore.added.map((c) => c.name)).toEqual(['绳索面拉']);
+    expect(restore.jumpIncreases.map((c) => c.name).sort()).toEqual(['助跑摸高']);
   });
 
   it('drops a mission left empty and never mutates the seed', () => {

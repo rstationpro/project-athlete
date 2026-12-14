@@ -86,6 +86,8 @@ export interface PlanChange {
 
 export interface PlanDiff {
   removed: PlanChange[];
+  /** Tasks present only in the new version (e.g. restoring an older version). Added jump tasks count as jump increases. */
+  added: PlanChange[];
   /** More jump sets than before: added jump intensity, which must be confirmed explicitly. */
   jumpIncreases: PlanChange[];
   changed: PlanChange[];
@@ -94,7 +96,7 @@ export interface PlanDiff {
 const restText = (t: ExerciseTask) => (t.rest ? ` · 休息 ${t.rest} 秒` : '');
 
 export function planDiff(before: DailyWorkoutTemplate[], after: DailyWorkoutTemplate[]): PlanDiff {
-  const diff: PlanDiff = { removed: [], jumpIncreases: [], changed: [] };
+  const diff: PlanDiff = { removed: [], added: [], jumpIncreases: [], changed: [] };
   before.forEach((day, index) => {
     const nextTasks = new Map(allTasks(after[index]).map((t) => [t.id, t]));
     for (const task of allTasks(day)) {
@@ -110,6 +112,12 @@ export function planDiff(before: DailyWorkoutTemplate[], after: DailyWorkoutTemp
       const change = { ...base, from, to };
       if (exercises[task.exerciseId].kind === 'jump' && next.sets > task.sets) diff.jumpIncreases.push(change);
       else diff.changed.push(change);
+    }
+    const previous = new Set(allTasks(day).map((t) => t.id));
+    for (const task of allTasks(after[index]).filter((t) => !previous.has(t.id))) {
+      const change = { day: index, dayTitle: after[index].title, taskId: task.id, name: exercises[task.exerciseId].name, from: '新增', to: task.dose + restText(task) };
+      if (exercises[task.exerciseId].kind === 'jump') diff.jumpIncreases.push(change);
+      else diff.added.push(change);
     }
   });
   return diff;

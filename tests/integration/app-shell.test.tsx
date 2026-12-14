@@ -48,13 +48,15 @@ describe('app shell', () => {
     }
   });
 
-  it('shows unbuilt tabs as in development, without invented data', async () => {
+  it('routes every tab to its page', async () => {
     renderApp();
     await screen.findByRole('heading', { level: 1, name: '今天，向前一步。' });
-    await goTo('#/plan');
-    expect(await screen.findByRole('heading', { level: 1, name: '训练计划' })).toBeInTheDocument();
-    expect(screen.getByText('此页面正在开发中')).toBeInTheDocument();
-    expect(within(screen.getByRole('navigation', { name: '底部导航' })).getByRole('link', { name: '计划' })).toHaveAttribute('aria-current', 'page');
+    for (const [hash, heading, link] of [['#/plan', '训练计划', '计划'], ['#/achievements', '成就', '成就'], ['#/me', '我的', '我的']]) {
+      await goTo(hash);
+      expect(await screen.findByRole('heading', { level: 1, name: heading })).toBeInTheDocument();
+      expect(within(screen.getByRole('navigation', { name: '底部导航' })).getByRole('link', { name: link })).toHaveAttribute('aria-current', 'page');
+    }
+    expect(screen.queryByText('此页面正在开发中')).not.toBeInTheDocument();
   });
 
   it('routes 数据 to the data page', async () => {
