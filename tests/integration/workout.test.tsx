@@ -159,3 +159,50 @@ describe('readiness safety', () => {
     expect(screen.getAllByLabelText(/^第 \d 组/)).toHaveLength(2);
   });
 });
+
+describe('timed drills after a rest period', () => {
+  const restFrom = async (id: string, minutesAgo: number, running = false) => {
+    const end = new Date(Date.now() - (running ? -60_000 : minutesAgo * 60_000)).toISOString();
+    await repository.setTimer(id, { kind: 'rest', taskId: 'previous-task', endAt: end, remainingMs: 90_000, durationMs: 90_000, side: 'both', notified: !running });
+  };
+
+  it.each([
+    ['平板支撑', '2026-12-14T17:00:00Z'],
+    ['左右手低位大力运球', '2026-12-15T17:00:00Z'],
+  ])('%s can start while the previous rest is over or still running', async (name, iso) => {
+    vi.setSystemTime(new Date(iso));
+    const date = iso.slice(0, 10);
+    const id = await repository.startSession(date, READY);
+    await restFrom(id, 2);
+    const session = (await repository.database.sessions.get(id))!;
+    await repository.navigate(id, allTasks(session.snapshot).findIndex((t) => exercises[t.exerciseId].name === name));
+    render(
+      <DataProvider>
+        <Workout id={id} onExit={() => {}} />
+      </DataProvider>,
+    );
+    await screen.findByRole('heading', { level: 1, name });
+    const start = await screen.findByRole('button', { name: /^开始/ });
+    expect(screen.getByText('计时结束')).toBeInTheDocument();
+    expect(start).toBeEnabled();
+    await click(start);
+    await waitFor(async () => expect((await repository.database.sessions.get(id))!.timer?.kind).toBe('drill'));
+    cleanup();
+    await restFrom(id, 0, true);
+    render(
+      <DataProvider>
+        <Workout id={id} onExit={() => {}} />
+      </DataProvider>,
+    );
+    await screen.findByRole('heading', { level: 1, name });
+    expect(await screen.findByRole('button', { name: /^开始/ })).toBeEnabled();
+  });
+
+  it('keeps a drill blocked while another drill timer is still running', async () => {
+    const { id } = await openAt('2026-12-14T17:00:00Z', '平板支撑');
+    await act(async () => {
+      await repository.setTimer(id, { kind: 'drill', taskId: 'other-task', endAt: new Date(Date.now() + 30_000).toISOString(), remainingMs: 30_000, durationMs: 45_000, side: 'both', notified: false });
+    });
+    await waitFor(() => expect(screen.getByRole('button', { name: /^开始计时/ })).toBeDisabled());
+  });
+});
