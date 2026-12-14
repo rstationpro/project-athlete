@@ -73,6 +73,13 @@
 - Restore validates the whole file first; merge is the default, replace needs an explicit acknowledgement. Clearing all data needs the typed word 「清除」.
 - The update prompt is never shown in focus mode.
 
+## Phase 6 decisions (2026-12-14)
+- Distance-based sets (the sprint, `repsMax` 0) show the per-set distance from the dose instead of 目标次数 0, and hide the
+  reps counter and RIR. Storage is unchanged (a completed set with `reps: 0`); sprint time stays optional via 记录冲刺时间.
+- Changing page (tab or focus mode) scrolls the window to the top. Focus is not moved to the page heading.
+- The committed screenshots log only the upper-body mission on three Mondays, so adherence and streaks honestly read 0.
+  They are JPEG (Playwright writes them directly) to avoid adding an image-processing dependency.
+
 ## Open questions
 
 - Phase numbering: the requested "PRODUCT_SPEC.md section 25" does not exist. Progress is tracked against `IMPLEMENTATION_PLAN.md` phases 0–7 until a fuller spec is supplied.
