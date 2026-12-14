@@ -1,8 +1,9 @@
-import { act, cleanup, render, screen, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../../src/app/App';
 import { DataProvider } from '../../src/app/context';
 import { repository } from '../../src/db/repository';
+import { pwaState } from '../mocks/pwa-register-react';
 
 beforeAll(async () => {
   vi.useFakeTimers({ toFake: ['Date'] });
@@ -73,5 +74,29 @@ describe('app shell', () => {
     await goTo('#/workout/missing-session');
     expect(await screen.findByRole('heading', { name: '找不到这次训练' })).toBeInTheDocument();
     expect(screen.queryByRole('navigation')).toBeNull();
+  });
+});
+
+describe('app update prompt', () => {
+  afterEach(() => {
+    pwaState.needRefresh = false;
+  });
+
+  it('offers a waiting update, holds it back during a workout and can be dismissed', async () => {
+    pwaState.needRefresh = true;
+    pwaState.updates = 0;
+    renderApp();
+    await screen.findByRole('heading', { level: 1, name: '今天，向前一步。' });
+    expect(screen.getByText('新版本已就绪。更新会重新载入页面，本机数据不受影响。')).toBeInTheDocument();
+
+    await goTo('#/workout/missing-session');
+    expect(await screen.findByRole('button', { name: '返回今日' })).toBeInTheDocument();
+    expect(screen.queryByText(/新版本已就绪/)).not.toBeInTheDocument();
+
+    await goTo('#/today');
+    fireEvent.click(await screen.findByRole('button', { name: '更新' }));
+    expect(pwaState.updates).toBe(1);
+    fireEvent.click(screen.getByRole('button', { name: '稍后' }));
+    expect(screen.queryByText(/新版本已就绪/)).not.toBeInTheDocument();
   });
 });

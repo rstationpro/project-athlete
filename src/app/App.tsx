@@ -10,6 +10,7 @@ import { localDate } from '../domain/time';
 import { Button } from '../components/ui';
 import { Achievements } from '../features/achievements/Achievements';
 import { Me } from '../features/settings/Me';
+import { UpdatePrompt } from './UpdatePrompt';
 import { Plan } from '../features/training-plan/Plan';
 import { Today } from '../features/dashboard/Today';
 import { Workout } from '../features/workout/Workout';
@@ -88,7 +89,13 @@ export function App() {
   }
 
   // Focus mode hides global navigation.
-  if (route.kind === 'workout') return <WorkoutRoute id={route.id} onExit={() => navigate(HOME)} />;
+  if (route.kind === 'workout')
+    return (
+      <>
+        <WorkoutRoute id={route.id} onExit={() => navigate(HOME)} />
+        <UpdatePrompt deferred />
+      </>
+    );
 
   return (
     <div className="app-shell">
@@ -117,6 +124,7 @@ export function App() {
       <nav className="bottom-nav" aria-label="底部导航">
         <NavLinks active={route} />
       </nav>
+      <UpdatePrompt deferred={false} />
     </div>
   );
 }
