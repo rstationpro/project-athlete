@@ -25,3 +25,9 @@ and at 1280px.
 `tests/integration/data.test.tsx`, photo and stale-clock tests in `tests/integration/repository.test.ts`). Manual headless
 Chromium review of 数据 at 320, 390 and 1280px, empty and populated through the UI (three weekly workouts, ten weigh-ins,
 a jump test, a synthetic photo); production preview confirmed the chart chunk loads only on navigation.
+
+2026-12-14 (end of Phase 5): `npm run check` passes with 123 tests in 16 files (adds `tests/unit/plan.test.ts`,
+`tests/integration/{me,plan,calendar}.test.tsx`, scheduling and cycle validation tests, update-prompt test using
+`tests/mocks/pwa-register-react.ts` aliased in `vitest.config.ts`). Mutation check: disabling the removal and jump
+confirmations fails 2 tests. Production preview (headless Chromium): service worker registers; offline reload and the
+lazy 数据 chunk work. Manual review of 计划 and 我的 at 320, 390 and 1280px through the UI.

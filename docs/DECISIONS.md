@@ -63,6 +63,16 @@
 - Weekly report JSON: `{format:'project-athlete-weekly-report', version:1, units:{weight:'kg',distance:'cm',time:'seconds'}}` plus the report fields, without the Markdown. `adherence` is `null` when no training day was due.
 - The 数据 page loads on demand to keep the start-up bundle small.
 
+## Phase 5 decisions (2026-12-14)
+
+- Plan resolution is one pure function (`resolvePlanDay`) used by the repository, the 计划 tab and the 今日 calendar.
+- Cycles start on a Monday, never overlap, and a cycle's start cannot move past its first recorded session.
+- Plan edits always append a version and apply to the cycle containing today (its future and unstarted days); started sessions keep their snapshot. Restoring an old version also appends a version.
+- Removing an exercise and adding jump sets (including jump exercises that come back on restore) each require their own tick in the save dialog. Jump sets above two still run at two until the jump volume is approved in 我的.
+- Jump-volume approval needs three self-checks (no pain in two weeks of jump work, stable landings, no ankle/knee/Achilles discomfort); it is labelled a self-assessment, not a medical judgment, and revoking is one tap.
+- Restore validates the whole file first; merge is the default, replace needs an explicit acknowledgement. Clearing all data needs the typed word 「清除」.
+- The update prompt is never shown in focus mode.
+
 ## Open questions
 
 - Phase numbering: the requested "PRODUCT_SPEC.md section 25" does not exist. Progress is tracked against `IMPLEMENTATION_PLAN.md` phases 0–7 until a fuller spec is supplied.
@@ -75,3 +85,7 @@
 - Phase 4's "six analytics categories" are undefined in the spec. Proposal: (1) training volume and time, (2) strength (volume and records), (3) shooting (made/attempted/percentage by drill and protocol), (4) ball handling (time, weak hand, errors), (5) jump and explosive (jump counts, protocol-matched heights), (6) body measurements (weight weekly average with ≥3 entries, girths).
 - Known inconsistency (left as is): streaks and the adherence summary match sessions by calendar date, while the weekly bonus matches by planned date. They differ only after rescheduling. Unify when Phase 5 builds rescheduling UI?
 - Abandoned workout clock: a session still running with no recorded action for more than 4 hours is paused at its last action (on start-up and when the app becomes visible). Time after the last action is not counted. Is 4 hours right?
+- Plan editor scope: sets, reps and rest for strength, jump (not the sprint) and multi-set timed tasks, plus removing exercises. No adding or swapping exercises, and no editing shooting, handling or game targets. Is that enough, or should swapping to an approved alternative be added?
+- Backup reminder after 14 days without a backup (only once there is data). Right interval?
+- Settings not exposed because nothing uses them yet: theme (only dark exists), reminders (no notifications), default rest (rest comes from each exercise). Keep hidden?
+- `customWorkout` (put any day's plan on a date) has no UI; moving a day covers the common case. Add it?
