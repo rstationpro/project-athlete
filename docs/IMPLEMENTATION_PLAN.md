@@ -8,5 +8,3 @@
 5. Add versioned editing, date overrides, cycles, backup/restore and offline PWA.
 6. Render mobile/desktop, inspect screenshots, refine controls and safe-area layouts.
 7. Run lint/type/unit/integration/e2e/build, document exact results, configure manual GitHub deployment.
-
-Execution status is recorded at the end of this document as work completes. No public publishing without authorization.
