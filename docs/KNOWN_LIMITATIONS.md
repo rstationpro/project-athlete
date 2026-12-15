@@ -22,3 +22,8 @@ Update after Phase 6: the layout was reviewed in headless Chromium only (320, 39
 on a physical iPhone or Android device, with VoiceOver or TalkBack, or in WebKit rendering. When the page changes, the
 window scrolls to the top but keyboard focus is not moved to the new page's heading. Sprint sets record completion only;
 the sprint time is an optional separate entry.
+
+Update after Phase 7: WebKit is now covered by the e2e suite and a headless visual review, but headless WebKit is not
+iOS Safari; a physical iPhone has still not been tested. The GitHub workflow has never run, because no repository has
+been created or pushed. The 计划 day tabs are 41px wide (44px tall) at 390px and narrower at 320px. Over plain http on
+a LAN address the app works but cannot install its service worker, so offline use needs HTTPS hosting.

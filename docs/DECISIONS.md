@@ -80,6 +80,16 @@
 - The committed screenshots log only the upper-body mission on three Mondays, so adherence and streaks honestly read 0.
   They are JPEG (Playwright writes them directly) to avoid adding an image-processing dependency.
 
+## Phase 7 decisions (2026-12-15)
+
+- Playwright WebKit was downloaded into `node_modules` (same place as Chromium, no global install).
+- Native select styling is replaced everywhere with a drawn chevron so dropdowns keep 44px in WebKit.
+- The offline-ready notice is shown once, hidden in focus mode like the update prompt; it is informational only.
+- A timed drill may start while a rest timer is showing (running or finished); starting it replaces the rest timer.
+  Only another running drill timer blocks it, so a drill's recorded time is never overwritten.
+- The workflow runs on every push/PR but deploys only on manual dispatch with deploy=true via `github-pages`.
+- 计划 day tabs stay 41×44px at 390px (seven across a card; adjacent, no dead space) rather than changing the layout.
+
 ## Open questions
 
 - Phase numbering: the requested "PRODUCT_SPEC.md section 25" does not exist. Progress is tracked against `IMPLEMENTATION_PLAN.md` phases 0–7 until a fuller spec is supplied.
@@ -96,3 +106,4 @@
 - Backup reminder after 14 days without a backup (only once there is data). Right interval?
 - Settings not exposed because nothing uses them yet: theme (only dark exists), reminders (no notifications), default rest (rest comes from each exercise). Keep hidden?
 - `customWorkout` (put any day's plan on a date) has no UI; moving a day covers the common case. Add it?
+- Publishing: create a GitHub repository and push, then deploy to Pages? Nothing has been pushed; needs your explicit go-ahead (and whether the repository should be private or public).
