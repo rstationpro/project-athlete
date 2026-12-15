@@ -13,3 +13,8 @@ if (!HTMLDialogElement.prototype.showModal) {
 
 // jsdom has no layout, so scrolling is a no-op (tests spy on it where scroll behaviour matters).
 window.scrollTo = (() => {}) as typeof window.scrollTo;
+
+// jsdom has no object URLs. Downloads revoke theirs on a 1 s timer, which can fire after a test has removed its own
+// stub (seen on slower CI machines), so keep harmless defaults in place underneath any per-test stubs.
+if (!URL.createObjectURL) URL.createObjectURL = () => 'blob:jsdom';
+if (!URL.revokeObjectURL) URL.revokeObjectURL = () => undefined;
