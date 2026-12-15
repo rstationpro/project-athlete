@@ -27,7 +27,6 @@ export function earliestDate(sessions: WorkoutSession[], measurements: BodyMeasu
 export interface WeekPoint {
   week: string;
   label: string;
-  minutes: number;
   sessions: number;
   adherent: number;
   tasks: number;
@@ -67,7 +66,6 @@ export function weeklyPoints(weeks: string[], sessions: WorkoutSession[], measur
     return {
       week,
       label: shortLabel(week),
-      minutes: Math.round(stats.seconds / 60),
       sessions: inWeek.length,
       adherent: stats.completed,
       tasks: stats.tasks,

@@ -85,8 +85,6 @@
 - Playwright WebKit was downloaded into `node_modules` (same place as Chromium, no global install).
 - Native select styling is replaced everywhere with a drawn chevron so dropdowns keep 44px in WebKit.
 - The offline-ready notice is shown once, hidden in focus mode like the update prompt; it is informational only.
-- A timed drill may start while a rest timer is showing (running or finished); starting it replaces the rest timer.
-  Only another running drill timer blocks it, so a drill's recorded time is never overwritten.
 - The workflow runs on every push/PR but deploys only on manual dispatch with deploy=true via `github-pages`.
 - 计划 day tabs stay 41×44px at 390px (seven across a card; adjacent, no dead space) rather than changing the layout.
 
@@ -99,6 +97,18 @@
   deployed by manual dispatch).
 - Phase numbering: tracked against `IMPLEMENTATION_PLAN.md` phases 0–7, all done.
 
+## No timers, easier backfill (2026-12-15)
+
+- The app does not measure time. Drill and rest countdowns, the workout clock, pause/resume, the rest sound/vibration
+  settings and the training-minutes statistics are gone; target and rest times are plain text and a watch does the timing.
+- 「完成」 logs a timed set or ball-handling drill at its planned time. Ball-handling time recorded earlier is never lowered.
+- Stored fields `activeMs`, `activeSince`, `timer`, `sound` and `haptics` stay in the schema so old records and backups
+  still load; nothing writes or shows them.
+- A past day offers 「补记训练」: no readiness check (readiness is null) and the session is tagged
+  「补记：训练后补充的记录」. It counts on its own date for XP, adherence and streaks, like any other session.
+- 「按计划完成剩余 N 组」 (strength only) logs the remaining sets with the weight and reps on screen. RIR stays empty
+  unless entered, so these sets alone never trigger a weight suggestion.
+
 ## Open questions
 
 - Defaults `America/New_York` and `lb` for a Simplified Chinese app: keep, or switch to e.g. `Asia/Shanghai` and `kg`?
@@ -106,7 +116,6 @@
 - Mission XP granted before the session is finished (above): confirm.
 - Reduced sets still count as completion: completing a task whose sets were reduced (at the readiness check or in the menu) marks it completed and earns its mission XP as originally designed; the task is also flagged as adjusted. The alternative is to treat reduced tasks like safety skips (adherence only, no XP).
 - Known inconsistency (left as is): streaks and the adherence summary match sessions by calendar date, while the weekly bonus matches by planned date. They differ only after rescheduling. Unify when Phase 5 builds rescheduling UI?
-- Abandoned workout clock: a session still running with no recorded action for more than 4 hours is paused at its last action (on start-up and when the app becomes visible). Time after the last action is not counted. Is 4 hours right?
 - Plan editor scope: sets, reps and rest for strength, jump (not the sprint) and multi-set timed tasks, plus removing exercises. No adding or swapping exercises, and no editing shooting, handling or game targets. Is that enough, or should swapping to an approved alternative be added?
 - Backup reminder after 14 days without a backup (only once there is data). Right interval?
 - Settings not exposed because nothing uses them yet: theme (only dark exists), reminders (no notifications), default rest (rest comes from each exercise). Keep hidden?

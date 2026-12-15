@@ -12,8 +12,6 @@ type Editable = Pick<
   | 'weekStart'
   | 'weightUnit'
   | 'distanceUnit'
-  | 'sound'
-  | 'haptics'
   | 'reducedMotion'
   | 'overloadPercent'
   | 'threePointTarget'
@@ -26,8 +24,6 @@ const pick = (s: UserSettings): Editable => ({
   weekStart: s.weekStart,
   weightUnit: s.weightUnit,
   distanceUnit: s.distanceUnit,
-  sound: s.sound,
-  haptics: s.haptics,
   reducedMotion: s.reducedMotion,
   overloadPercent: s.overloadPercent,
   threePointTarget: s.threePointTarget,
@@ -138,15 +134,7 @@ export function SettingsForm() {
         </fieldset>
 
         <fieldset className="form-section">
-          <legend>提示与动效</legend>
-          <label className="choice">
-            <input type="checkbox" checked={form.sound} onChange={(e) => set('sound', e.target.checked)} />
-            <span>休息结束时播放提示音</span>
-          </label>
-          <label className="choice">
-            <input type="checkbox" checked={form.haptics} onChange={(e) => set('haptics', e.target.checked)} />
-            <span>休息结束时振动（设备支持时）</span>
-          </label>
+          <legend>动效</legend>
           <label className="choice">
             <input type="checkbox" checked={form.reducedMotion} onChange={(e) => set('reducedMotion', e.target.checked)} />
             <span>减少动效</span>

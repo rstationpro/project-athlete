@@ -2,6 +2,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { exercises, program } from '../../src/data/program';
 import { AthleteDB } from '../../src/db/database';
 import { LocalRepository } from '../../src/db/repository';
+import { streaks } from '../../src/domain/gamification';
+import { addDays } from '../../src/domain/time';
 import { allTasks } from '../../src/domain/training';
 import type { ReadinessCheck, WorkoutSession } from '../../src/types/schema';
 
@@ -85,7 +87,7 @@ describe('sessions', () => {
     expect(await repository.database.xp.count()).toBe(0);
   });
 
-  it('completes a strength task only after all planned sets and starts a rest timer', async () => {
+  it('completes a strength task only after all planned sets and starts no timer', async () => {
     const repository = await freshRepository();
     const id = await repository.startSession(MONDAY, READY);
     const task = taskNamed((await repository.database.sessions.get(id))!, '高位下拉');
@@ -93,7 +95,7 @@ describe('sessions', () => {
     for (let i = 0; i < 3; i++) await repository.addSet(id, task.id, set);
     const session = (await repository.database.sessions.get(id))!;
     expect(session.tasks[task.id].status).toBe('completed');
-    expect(session.timer).toMatchObject({ kind: 'rest', taskId: task.id, durationMs: 90_000 });
+    expect(session).toMatchObject({ timer: null, activeSince: null, activeMs: 0 });
     await expect(repository.addSet(id, task.id, set)).rejects.toThrow('已完成全部计划组数');
   });
 
@@ -114,25 +116,55 @@ describe('sessions', () => {
   });
 });
 
-describe('abandoned session clock', () => {
-  it('closes a clock left running at the last recorded action, never counting the gap', async () => {
+describe('logging without timers', () => {
+  it('logs all remaining sets at once, alternating sides and keeping sets already logged', async () => {
     const repository = await freshRepository();
-    const id = await repository.startSession(MONDAY, READY);
-    vi.setSystemTime(new Date(Date.parse(START) + 30 * 60_000));
-    await repository.navigate(id, 1); // last action, 30 minutes in
-    vi.setSystemTime(new Date(Date.parse(START) + 7 * 86_400_000)); // app reopened a week later
-    expect(await repository.closeStaleSessions()).toBe(1);
-    const s = (await repository.database.sessions.get(id))!;
-    expect(s).toMatchObject({ activeMs: 30 * 60_000, activeSince: null, status: 'paused' });
-    expect(await repository.closeStaleSessions()).toBe(0);
+    const isSided = (t: ReturnType<typeof allTasks>[number]) => t.perSide && exercises[t.exerciseId].kind === 'strength';
+    const day = program.findIndex((d) => allTasks(d).some(isSided));
+    const date = addDays(MONDAY, day);
+    vi.setSystemTime(new Date(`${date}T17:00:00Z`));
+    const id = await repository.startSession(date, READY);
+    const tasks = allTasks((await repository.database.sessions.get(id))!.snapshot).filter((t) => exercises[t.exerciseId].kind === 'strength');
+    const both = tasks.find((t) => !t.perSide)!;
+    const sided = tasks.find(isSided)!;
+    const values = { weightKg: 20, reps: 8, rir: null, technique: true };
+    await repository.addSet(id, both.id, { weightKg: 18, reps: 10, rir: 2, side: 'both', technique: true, skipped: false });
+    await repository.addRemainingSets(id, both.id, values);
+    await repository.addRemainingSets(id, sided.id, values);
+    const session = (await repository.database.sessions.get(id))!;
+    expect(session.tasks[both.id].sets.map((s) => s.weightKg)).toEqual([18, ...Array(both.sets - 1).fill(20)]);
+    expect(session.tasks[both.id].status).toBe('completed');
+    expect(session.tasks[sided.id].sets.map((s) => s.side)).toEqual(Array(sided.sets).fill(['left', 'right']).flat());
+    await expect(repository.addRemainingSets(id, both.id, values)).rejects.toThrow('已完成全部计划组数');
   });
 
-  it('leaves a session alone while it is still in use', async () => {
+  it('never lowers ball-handling time that an earlier version recorded', async () => {
+    vi.setSystemTime(new Date(Date.parse(START) + 86_400_000));
     const repository = await freshRepository();
-    const id = await repository.startSession(MONDAY, READY);
-    vi.setSystemTime(new Date(Date.parse(START) + 3 * 3_600_000));
-    expect(await repository.closeStaleSessions()).toBe(0);
-    expect((await repository.database.sessions.get(id))!.activeSince).not.toBeNull();
+    const id = await repository.startSession(TUESDAY, READY);
+    const drill = taskNamed((await repository.database.sessions.get(id))!, '左右手低位大力运球');
+    await repository.updateLog(id, drill.id, (l) => {
+      l.handling = { seconds: 100, leftSeconds: 90, rightSeconds: 10, errors: 1, difficulty: 3, standardizedSeconds: null, protocol: '' };
+    });
+    await repository.completeHandling(id, drill.id);
+    const log = (await repository.database.sessions.get(id))!.tasks[drill.id];
+    expect(log).toMatchObject({ status: 'completed', handling: { seconds: 150, leftSeconds: 90, rightSeconds: 60, errors: 1 } });
+  });
+
+  it('credits a past day logged afterwards to that day and marks it as 补记', async () => {
+    const repository = await freshRepository();
+    vi.setSystemTime(new Date(Date.parse(START) + 86_400_000));
+    const id = await repository.startSession(MONDAY, null);
+    await repository.mutate(id, (s) => {
+      for (const task of allTasks(s.snapshot)) s.tasks[task.id].status = 'completed';
+    });
+    await repository.finish(id);
+    const session = (await repository.database.sessions.get(id))!;
+    expect(session).toMatchObject({ date: MONDAY, plannedDate: MONDAY, readiness: null, status: 'finished' });
+    expect(session.adjustments).toContain('补记：训练后补充的记录');
+    expect(await netXP(repository)).toBe(220);
+    const cycle = (await repository.database.cycles.toArray())[0];
+    expect(streaks([session], TUESDAY, cycle.startDate).current).toBe(1);
   });
 });
 

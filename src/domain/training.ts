@@ -1,7 +1,8 @@
 import {exercises} from '../data/program';
-import type {DailyWorkoutTemplate,ExerciseLog,ExerciseTask,ReadinessCheck,UserSettings,WorkoutSession} from '../types/schema';
+import type {BallHandlingLog,DailyWorkoutTemplate,ExerciseLog,ExerciseTask,ReadinessCheck,UserSettings,WorkoutSession} from '../types/schema';
 export function allTasks(template:DailyWorkoutTemplate){return template.missions.flatMap(m=>m.tasks);}
 export function emptyLog(taskId:string):ExerciseLog{return {taskId,status:'pending',sets:[],reason:'',safetyAdjusted:false,notes:''};}
+export function emptyHandling():BallHandlingLog{return {seconds:0,leftSeconds:0,rightSeconds:0,errors:0,difficulty:3,standardizedSeconds:null,protocol:''};}
 export function effectiveExercise(task:ExerciseTask,log?:ExerciseLog){return exercises[log?.replacementId||task.exerciseId];}
 export function totalSets(task:ExerciseTask,log?:ExerciseLog){return (log?.adjustedSets??task.sets)*(task.perSide?2:1);}
 export function taskDone(log?:ExerciseLog){return log?.status==='completed';}

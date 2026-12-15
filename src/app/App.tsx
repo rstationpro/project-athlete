@@ -80,15 +80,6 @@ export function App() {
     window.scrollTo(0, 0);
   }, [page]);
 
-  // A device can sleep for days with a workout open; close abandoned clocks when the app returns.
-  useEffect(() => {
-    const onVisible = () => {
-      if (document.visibilityState === 'visible') void repository.closeStaleSessions().catch(() => undefined);
-    };
-    document.addEventListener('visibilitychange', onVisible);
-    return () => document.removeEventListener('visibilitychange', onVisible);
-  }, []);
-
   async function openWorkout(id: string, index?: number) {
     if (index !== undefined) await run(() => repository.navigate(id, index));
     navigate({ kind: 'workout', id });

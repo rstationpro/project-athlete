@@ -24,19 +24,19 @@ describe('rangeWeeks', () => {
 
 describe('weeklyPoints', () => {
   it('aggregates only actual logs per week, in canonical units', () => {
-    const mon = makeSession('2026-12-07', { activeMs: 3_600_000 });
+    const mon = makeSession('2026-12-07');
     const bench = taskByName(mon, '平板哑铃卧推');
     mon.tasks[bench.id].sets = [makeSet({ weightKg: 20, reps: 10 }), makeSet({ weightKg: 20, reps: 8 }), makeSet({ skipped: true })];
-    const tue = makeSession('2026-12-08', { activeMs: 1_800_000 });
+    const tue = makeSession('2026-12-08');
     tue.tasks[taskByName(tue, '罚球').id].shooting = { made: 14, attempted: 20, events: [], protocol: '罚球线' };
     tue.tasks[taskByName(tue, '弱侧手运球').id].handling = { seconds: 180, leftSeconds: 0, rightSeconds: 0, errors: 2, difficulty: 3, standardizedSeconds: null, protocol: '' };
     tue.tasks[taskByName(tue, '原地纵跳').id].sets = [makeSet({ weightKg: null, reps: 3 }), makeSet({ weightKg: null, reps: 3 })];
     const weighIns = ['2026-12-07', '2026-12-09', '2026-12-11'].map((date, i) => measurement({ date, weightKg: 70 + i }));
 
     const [empty, week] = weeklyPoints(['2026-11-30', '2026-12-07'], [mon, tue], weighIns);
-    expect(empty).toMatchObject({ minutes: 0, sessions: 0, attempted: 0, percentage: null, weightKg: null });
+    expect(empty).toMatchObject({ sessions: 0, attempted: 0, percentage: null, weightKg: null });
     expect(week).toMatchObject({
-      label: '12/7', minutes: 90, sessions: 2, volumeKg: 360, strengthSets: 2,
+      label: '12/7', sessions: 2, volumeKg: 360, strengthSets: 2,
       made: 14, attempted: 20, percentage: 70, handlingMinutes: 3, weakMinutes: 3, errors: 2, jumps: 6,
       weightKg: 71, weighIns: 3,
     });

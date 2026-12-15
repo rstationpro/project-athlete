@@ -1,4 +1,4 @@
-import { Activity, Clock, Dumbbell, Target } from 'lucide-react';
+import { Activity, Dumbbell, Target } from 'lucide-react';
 import { useState } from 'react';
 import { useData } from '../../app/context';
 import { Metric, SectionHeading } from '../../components/ui';
@@ -51,24 +51,12 @@ export function Data() {
       </p>
 
       <div className="stats-grid data-kpis" aria-label="范围汇总">
-        <Metric icon={<Clock size={18} />} label="训练时长" value={Math.round(totals.seconds / 60)} unit="分钟" />
         <Metric icon={<Activity size={18} />} label="达成训练日" value={totals.completed} unit={`/ ${inRange.length}`} />
         <Metric icon={<Target size={18} />} label="完成动作" value={totals.tasks} />
         <Metric icon={<Dumbbell size={18} />} label="力量训练量" value={fixed(fromKg(totals.volume, wu), 0)} unit={`${wu}·次`} />
       </div>
 
       <div className="data-grid">
-        <section className="card" aria-labelledby="cat-time">
-          <h2 id="cat-time">训练量与时长</h2>
-          <WeeklyChart
-            title="每周训练时长"
-            unit="分钟"
-            kind="column"
-            points={chart((p) => p.minutes, (p) => `${p.sessions} 次训练 · 达成 ${p.adherent}`)}
-            empty="这段时间还没有训练计时。"
-          />
-        </section>
-
         <section className="card" aria-labelledby="cat-strength">
           <h2 id="cat-strength">力量</h2>
           <WeeklyChart
@@ -125,7 +113,7 @@ export function Data() {
             unit="分钟"
             kind="column"
             points={chart((p) => p.handlingMinutes, (p) => `弱侧 ${fixed(p.weakMinutes)} 分钟 · 失误 ${p.errors}`)}
-            empty="这段时间还没有运球计时。"
+            empty="这段时间还没有运球记录。"
           />
         </section>
 

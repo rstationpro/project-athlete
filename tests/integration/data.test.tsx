@@ -42,7 +42,8 @@ describe('数据 page', () => {
     await renderPage();
     expect(screen.getByRole('button', { name: '最近 4 周' })).toHaveAttribute('aria-pressed', 'true');
     expect(screen.getByText(/2026-11-23 — 2026-12-20 · 共 4 周/)).toBeInTheDocument();
-    expect(within(section('训练量与时长')).getByText('这段时间还没有训练计时。')).toBeInTheDocument();
+    expect(screen.queryByText(/训练时长/)).not.toBeInTheDocument();
+    expect(within(section('运球')).getByText('这段时间还没有运球记录。')).toBeInTheDocument();
     expect(within(section('身体测量')).getByText('一周内称重 3 次及以上才显示周平均体重。')).toBeInTheDocument();
     expect(screen.getByText('还没有测量记录')).toBeInTheDocument();
     expect(await screen.findByText('还没有进度照片。')).toBeInTheDocument();
@@ -54,17 +55,13 @@ describe('数据 page', () => {
   });
 
   it('charts actual logs and pools shooting only within drill and protocol', async () => {
-    const monday = makeSession('2026-12-14', { activeMs: 3_000_000 });
+    const monday = makeSession('2026-12-14');
     monday.tasks[taskByName(monday, '平板哑铃卧推').id].sets = [makeSet({ weightKg: 20, reps: 10 })];
-    const tuesday = makeSession('2026-12-08', { activeMs: 1_800_000 });
+    const tuesday = makeSession('2026-12-08');
     tuesday.tasks[taskByName(tuesday, '罚球').id].shooting = { made: 7, attempted: 10, events: [], protocol: '罚球线' };
     await repository.database.sessions.bulkPut([monday, tuesday]);
     await renderPage();
 
-    const time = section('训练量与时长');
-    fireEvent.click(within(time).getByText('查看数据表'));
-    expect(within(time).getByRole('row', { name: /12\/14 50/ })).toBeInTheDocument();
-    expect(within(time).getByRole('row', { name: /12\/7 30/ })).toBeInTheDocument();
     const shooting = section('投篮');
     expect(within(shooting).getByRole('row', { name: /罚球 · 罚球线 7 \/ 10 70%/ })).toBeInTheDocument();
     expect(screen.getByText('达成训练日').previousElementSibling).toHaveTextContent('/ 2');

@@ -1,6 +1,6 @@
 # Testing
 
-Planned automated gates: ESLint, strict tsc, Vitest with fake-indexeddb and React Testing Library, Playwright Chromium/WebKit at representative widths 320/375/390/430/440 plus tablet and desktop, production build, offline PWA test. Domain tests cover dates/DST, snapshot immutability, XP idempotency/reversal, weighted shooting, protocol comparison, timers and unit conversion. Integration tests cover transaction/reload/import and migration.
+Planned automated gates: ESLint, strict tsc, Vitest with fake-indexeddb and React Testing Library, Playwright Chromium/WebKit at representative widths 320/375/390/430/440 plus tablet and desktop, production build, offline PWA test. Domain tests cover dates/DST, snapshot immutability, XP idempotency/reversal, weighted shooting, protocol comparison and unit conversion. Integration tests cover transaction/reload/import and migration.
 
 Screenshots in docs/screenshots use synthetic isolated test-browser data, never personal records. Do not interpret screenshots as physical iPhone tests. Results will be appended only after actual execution.
 
@@ -48,3 +48,7 @@ touch targets. The dropdown test failed in WebKit before its fix. Headless WebKi
 focus mode and dialogs at 390px. Scripted whole sessions (Monday gym 14/14, Tuesday basketball, Sunday recovery) with
 no console errors. A `/project-athlete/` sub-path build was checked for service worker scope, manifest and offline
 reload in both engines. Not done: physical iPhone/Android, VoiceOver/TalkBack, a real GitHub Actions run.
+
+2026-12-15 (timers removed, backfill added): `npm run check` passes (exit 0) with 129 tests in 16 files; `npm run test:e2e`
+passes (exit 0) with 18 tests, now including logging yesterday's workout today in both engines. Headless WebKit review at
+390px of the past-day dashboard, timed, strength and ball-handling loggers and 数据. Not done: physical iPhone.

@@ -1,21 +1,18 @@
 import { describe, expect, it } from 'vitest';
 import {
   addDays,
-  clockText,
   cycleWeek,
   dayIndex,
   daysBetween,
   displayWeek,
-  elapsed,
+  durationText,
   fromCm,
   fromKg,
   localDate,
-  timerRemaining,
   toCm,
   toKg,
   weekStart,
 } from '../../src/domain/time';
-import { makeSession } from '../fixtures';
 
 describe('calendar arithmetic', () => {
   it('adds days across month, year and US DST boundaries', () => {
@@ -51,26 +48,11 @@ describe('calendar arithmetic', () => {
   });
 });
 
-describe('timers', () => {
-  const base = Date.parse('2026-12-14T12:00:00Z');
-
-  it('computes remaining time from timestamps, not ticks', () => {
-    const running = { kind: 'rest' as const, taskId: 't', endAt: new Date(base + 90_000).toISOString(), remainingMs: 90_000, durationMs: 90_000, side: 'both' as const, notified: false };
-    expect(timerRemaining(running, base + 30_000)).toBe(60_000);
-    expect(timerRemaining(running, base + 120_000)).toBe(0);
-    expect(timerRemaining({ ...running, endAt: null, remainingMs: 42_000 }, base)).toBe(42_000);
-    expect(timerRemaining(null, base)).toBe(0);
-  });
-
-  it('adds the live segment to accumulated session time', () => {
-    const session = makeSession('2026-12-14', { activeMs: 60_000, activeSince: new Date(base).toISOString() });
-    expect(elapsed(session, base + 5_000)).toBe(65_000);
-    expect(elapsed({ ...session, activeSince: null }, base + 5_000)).toBe(60_000);
-  });
-
-  it('formats clock text, rounding partial seconds up', () => {
-    expect(clockText(0)).toBe('00:00');
-    expect(clockText(61_001)).toBe('01:02');
+describe('planned durations', () => {
+  it('reads as plain text, never as a clock', () => {
+    expect(durationText(60)).toBe('60 秒');
+    expect(durationText(90)).toBe('90 秒');
+    expect(durationText(300)).toBe('5 分钟');
   });
 });
 
