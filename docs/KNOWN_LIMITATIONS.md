@@ -4,7 +4,7 @@ No cloud sync: iPhone and Mac maintain separate local databases. Clearing browse
 
 PWA is not native iOS: no HealthKit or Apple Watch integration. Browser background execution is suspended; timer timestamps recover accurately on return but background sound/notifications are not guaranteed. Haptics depend on browser support. Reminder preferences are local in-app cues, not guaranteed scheduled OS notifications.
 
-No physical iPhone testing or public deployment has occurred.
+No physical iPhone testing has occurred. (Public deployment: see DEPLOYMENT.md.)
 
 Current build (2026-12-14, end of Phase 1): only 今日 and workout focus mode are implemented. 计划, 数据, 成就 and
 我的 show an explicit "正在开发中" state. Backup/export, settings (including jump-volume approval), plan editing,
@@ -24,6 +24,7 @@ window scrolls to the top but keyboard focus is not moved to the new page's head
 the sprint time is an optional separate entry.
 
 Update after Phase 7: WebKit is now covered by the e2e suite and a headless visual review, but headless WebKit is not
-iOS Safari; a physical iPhone has still not been tested. The GitHub workflow has never run, because no repository has
-been created or pushed. The 计划 day tabs are 41px wide (44px tall) at 390px and narrower at 320px. Over plain http on
+iOS Safari; a physical iPhone has still not been tested. The site is deployed on GitHub Pages (2026-12-15); the deploy has no required
+reviewer yet (add one under Settings → Environments → github-pages if wanted). GitHub warns that the pinned actions
+target Node.js 20; they still run. The 计划 day tabs are 41px wide (44px tall) at 390px and narrower at 320px. Over plain http on
 a LAN address the app works but cannot install its service worker, so offline use needs HTTPS hosting.
