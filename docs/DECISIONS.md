@@ -90,20 +90,24 @@
 - The workflow runs on every push/PR but deploys only on manual dispatch with deploy=true via `github-pages`.
 - 计划 day tabs stay 41×44px at 390px (seven across a card; adjacent, no dead space) rather than changing the layout.
 
+## Resolved (2026-12-15)
+
+- Six analytics categories: approved before Phase 4 and built as proposed.
+- Unbuilt tabs, phase order for backup, Playwright browser location: overtaken by events (all tabs and backup are built;
+  browsers stay in `node_modules`).
+- Publishing: public repository `rstationpro/project-athlete`, `main` fast-forwarded
+  to the finished work, Pages enabled (GitHub Actions) and the manual deploy dispatched.
+- Phase numbering: tracked against `IMPLEMENTATION_PLAN.md` phases 0–7, all done.
+
 ## Open questions
 
-- Phase numbering: the requested "PRODUCT_SPEC.md section 25" does not exist. Progress is tracked against `IMPLEMENTATION_PLAN.md` phases 0–7 until a fuller spec is supplied.
 - Defaults `America/New_York` and `lb` for a Simplified Chinese app: keep, or switch to e.g. `Asia/Shanghai` and `kg`?
 - Sprint excluded from the 2-set jump cap (above): confirm.
 - Mission XP granted before the session is finished (above): confirm.
-- Unbuilt tabs (计划/数据/成就/我的) show an explicit "正在开发中" state rather than being hidden.
-- Order of phases: backup/export UI is Phase 5, so until then data entered in the app cannot be exported. Pull it forward?
 - Reduced sets still count as completion: completing a task whose sets were reduced (at the readiness check or in the menu) marks it completed and earns its mission XP as originally designed; the task is also flagged as adjusted. The alternative is to treat reduced tasks like safety skips (adherence only, no XP).
-- Phase 4's "six analytics categories" are undefined in the spec. Proposal: (1) training volume and time, (2) strength (volume and records), (3) shooting (made/attempted/percentage by drill and protocol), (4) ball handling (time, weak hand, errors), (5) jump and explosive (jump counts, protocol-matched heights), (6) body measurements (weight weekly average with ≥3 entries, girths).
 - Known inconsistency (left as is): streaks and the adherence summary match sessions by calendar date, while the weekly bonus matches by planned date. They differ only after rescheduling. Unify when Phase 5 builds rescheduling UI?
 - Abandoned workout clock: a session still running with no recorded action for more than 4 hours is paused at its last action (on start-up and when the app becomes visible). Time after the last action is not counted. Is 4 hours right?
 - Plan editor scope: sets, reps and rest for strength, jump (not the sprint) and multi-set timed tasks, plus removing exercises. No adding or swapping exercises, and no editing shooting, handling or game targets. Is that enough, or should swapping to an approved alternative be added?
 - Backup reminder after 14 days without a backup (only once there is data). Right interval?
 - Settings not exposed because nothing uses them yet: theme (only dark exists), reminders (no notifications), default rest (rest comes from each exercise). Keep hidden?
 - `customWorkout` (put any day's plan on a date) has no UI; moving a day covers the common case. Add it?
-- Publishing: create a GitHub repository and push, then deploy to Pages? Nothing has been pushed; needs your explicit go-ahead (and whether the repository should be private or public).
