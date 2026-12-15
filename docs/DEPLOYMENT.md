@@ -26,9 +26,8 @@ The build path is chosen automatically: a repository named `<user>.github.io` is
 from `/<repository>/` (set through `VITE_BASE_PATH`). Hash routing means refreshing any page works on Pages. A
 sub-path build was checked locally (service worker scope, manifest, offline reload) in Chromium and WebKit.
 
-Live since 2026-12-15 at https://rstationpro.github.io/project-athlete/ (public repository
-`rstationpro/project-athlete`, run 49599880252: check, e2e and
-deploy passed; the live site was opened in Chromium and WebKit, including an offline reload).
+Live at https://rstationpro.github.io/project-athlete/ (public repository `rstationpro/project-athlete`). After each
+deploy the live site is opened in Chromium and WebKit, including an offline reload.
 
 One-time setup (already done for the repository above):
 

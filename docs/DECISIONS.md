@@ -95,8 +95,8 @@
 - Six analytics categories: approved before Phase 4 and built as proposed.
 - Unbuilt tabs, phase order for backup, Playwright browser location: overtaken by events (all tabs and backup are built;
   browsers stay in `node_modules`).
-- Publishing: public repository `rstationpro/project-athlete`, `main` fast-forwarded
-  to the finished work, Pages enabled (GitHub Actions) and the manual deploy dispatched.
+- Publishing: public repository `rstationpro/project-athlete`, served by GitHub Pages (built by GitHub Actions,
+  deployed by manual dispatch).
 - Phase numbering: tracked against `IMPLEMENTATION_PLAN.md` phases 0–7, all done.
 
 ## Open questions
