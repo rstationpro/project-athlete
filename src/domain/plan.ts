@@ -1,6 +1,6 @@
 // Pure plan resolution and plan-edit helpers. The repository and the UI share these so they cannot drift.
-import { exercises } from '../data/program';
-import type { DailyWorkoutTemplate, ExerciseTask, ScheduleOverride, TrainingCycle, TrainingPlanVersion } from '../types/schema';
+import { exercises, homeMondaySwaps, homeSwaps, REVISED_DAYS } from '../data/program';
+import type { DailyWorkoutTemplate, ExerciseTask, ScheduleOverride, TrainingCycle, TrainingPlanVersion, UserSettings } from '../types/schema';
 import { addDays, cycleWeek, dayIndex } from './time';
 import { allTasks } from './training';
 
@@ -35,6 +35,32 @@ export function resolvePlanDay(
     override,
   };
 }
+
+export type TrainingLocation = 'school' | 'home';
+
+/** Where strength training happens on a date: a choice for that day wins over the home period. */
+export function trainingLocation(date: string, settings: Pick<UserSettings, 'homeStart' | 'homeEnd' | 'locationByDate'>): TrainingLocation {
+  const chosen = settings.locationByDate?.[date];
+  if (chosen) return chosen;
+  return settings.homeStart && settings.homeEnd && settings.homeStart <= date && date <= settings.homeEnd ? 'home' : 'school';
+}
+
+/** The home version of a gym day: same sets and reps, other equipment. Basketball and recovery days are unchanged. */
+export function templateFor(template: DailyWorkoutTemplate, location: TrainingLocation): DailyWorkoutTemplate {
+  if (location === 'school' || template.type !== 'gym') return template;
+  const swaps = template.day === 0 ? { ...homeSwaps, ...homeMondaySwaps } : homeSwaps;
+  return {
+    ...template,
+    location: '家里',
+    missions: template.missions.map((m) => ({ ...m, tasks: m.tasks.map((t) => ({ ...t, exerciseId: swaps[t.exerciseId] ?? t.exerciseId })) })),
+  };
+}
+
+/** Revised default days that no saved plan version has contained yet. */
+export const pendingRevisions = (versions: TrainingPlanVersion[]) =>
+  REVISED_DAYS.filter(({ day, marker }) => !versions.some((v) => allTasks(v.days[day]).some((t) => t.exerciseId === marker)));
+
+export const SKIP_REASON = '没有场地或天气太冷，已跳过';
 
 export const cycleEnd = (cycle: Pick<TrainingCycle, 'startDate' | 'weeks'>) => addDays(cycle.startDate, cycle.weeks * 7 - 1);
 

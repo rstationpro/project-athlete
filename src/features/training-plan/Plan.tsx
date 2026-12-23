@@ -1,10 +1,9 @@
 import { ArrowRightLeft, CalendarPlus, ChevronLeft, ChevronRight } from 'lucide-react';
 import { useState } from 'react';
 import { useData } from '../../app/context';
-import { PREVIOUS_MONDAY_TITLE } from '../../data/program';
 import { Button, IconButton, Modal } from '../../components/ui';
 import { repository } from '../../db/repository';
-import { cycleEnd, resolvePlanDay } from '../../domain/plan';
+import { cycleEnd, pendingRevisions, resolvePlanDay, trainingLocation } from '../../domain/plan';
 import { addDays, dayIndex, localDate, weekStart } from '../../domain/time';
 import { adherent } from '../../domain/training';
 import type { TrainingCycle } from '../../types/schema';
@@ -21,6 +20,7 @@ export function Plan() {
   const { settings, cycles, plans, overrides } = useData();
   const today = localDate(new Date(), settings.timezone);
   const current = resolvePlanDay(today, cycles, plans, overrides);
+  const revisions = pendingRevisions(plans);
   return (
     <>
       <div className="page-heading">
@@ -30,36 +30,85 @@ export function Plan() {
           <p className="muted">每次修改都会保存为新版本；已开始的训练保持原样。</p>
         </div>
       </div>
-      {current.plan.days[0].title === PREVIOUS_MONDAY_TITLE && <NewMondayCard />}
+      {revisions.length > 0 && <RevisionCard revisions={revisions} />}
       <div className="plan-layout">
         <CycleCard cycle={current.cycle} week={current.week} planTitle={`v${current.plan.version} · ${current.plan.title}`} />
         <WeekSchedule />
       </div>
+      <HomePeriodCard />
       <PlanEditor key={current.plan.id} active={current.plan} />
     </>
   );
 }
 
-/** Saved plans are copies, so a new default Monday is offered instead of being changed silently. */
-function NewMondayCard() {
+/** Saved plans are copies, so revised default days are offered instead of being changed silently. */
+function RevisionCard({ revisions }: { revisions: ReturnType<typeof pendingRevisions> }) {
   const { run } = useData();
   const [busy, setBusy] = useState(false);
   return (
-    <section className="card plan-card" aria-labelledby="new-monday-title">
-      <h2 id="new-monday-title">新的周一：全身力量</h2>
-      <p>加入中等重量深蹲 3 × 5 和偏轻的罗马尼亚硬拉 2 × 8，去掉平板哑铃卧推和二头肌弯举，热身增加臀桥和深蹲。</p>
-      <p className="micro muted">只替换周一，包括你对周一做过的修改。其他日子和已开始的训练不变，旧版本随时可以恢复。要补记以前的周一，请先补记再更新。</p>
+    <section className="card plan-card" aria-labelledby="revision-title">
+      <h2 id="revision-title">计划有更新</h2>
+      <ul className="revision-list">
+        {revisions.map((r) => (
+          <li key={r.day}>{r.summary}</li>
+        ))}
+      </ul>
+      <p className="micro muted">会替换以上几天，包括你对这些天做过的修改。其他日子和已开始的训练不变，旧版本随时可以恢复。要补记以前的训练，请先补记再更新。</p>
       <Button
         className="full"
         disabled={busy}
         onClick={async () => {
           setBusy(true);
-          await run(() => repository.adoptDefaultMonday(), '已换成新的周一');
+          await run(() => repository.adoptRevisedDays(), '计划已更新');
           setBusy(false);
         }}
       >
-        换成新的周一
+        更新计划
       </Button>
+    </section>
+  );
+}
+
+function HomePeriodCard() {
+  const { settings, run } = useData();
+  const [start, setStart] = useState(settings.homeStart ?? '');
+  const [end, setEnd] = useState(settings.homeEnd ?? '');
+  const active = !!settings.homeStart && !!settings.homeEnd;
+  return (
+    <section className="card plan-card" aria-labelledby="home-title">
+      <h2 id="home-title">放假在家训练</h2>
+      <p className="muted">这段日期里的力量训练会自动换成家里的器械：哑铃、史密斯机、龙门架、俯卧腿弯举机。篮球日不变。</p>
+      <div className="date-range">
+        <label className="field">
+          开始日期
+          <input type="date" value={start} onChange={(e) => setStart(e.target.value)} />
+        </label>
+        <label className="field">
+          结束日期
+          <input type="date" value={end} min={start || undefined} onChange={(e) => setEnd(e.target.value)} />
+        </label>
+      </div>
+      <p className="micro muted">
+        {active ? `已设置：${settings.homeStart} 至 ${settings.homeEnd}。` : '还没有设置。'}某一天要例外，可以在「今日」页单独切换。
+      </p>
+      <div className="button-row">
+        <Button disabled={!start || !end} onClick={() => void run(() => repository.setHomePeriod(start, end), '放假日期已保存')}>
+          保存日期
+        </Button>
+        {active && (
+          <Button
+            variant="secondary"
+            onClick={async () => {
+              if (await run(() => repository.setHomePeriod(null, null), '已换回学校版')) {
+                setStart('');
+                setEnd('');
+              }
+            }}
+          >
+            清除
+          </Button>
+        )}
+      </div>
     </section>
   );
 }
@@ -205,6 +254,7 @@ function WeekSchedule() {
           const day = resolvePlanDay(date, cycles, plans, overrides);
           const session = sessions.find((s) => s.date === date);
           const template = day.template;
+          const atHome = session ? session.snapshot.location === '家里' : template?.type === 'gym' && trainingLocation(date, settings) === 'home';
           const status = session
             ? adherent(session)
               ? '已完成'
@@ -230,7 +280,7 @@ function WeekSchedule() {
                   <strong className="muted">无训练</strong>
                 )}
                 <span>
-                  {[status, day.override?.reason].filter(Boolean).join(' · ') || ' '}
+                  {[status, atHome ? '家里版' : '', day.override?.reason].filter(Boolean).join(' · ') || ' '}
                 </span>
               </div>
               {movable ? (

@@ -113,7 +113,7 @@
 
 - User-approved Monday: moderate squat and light Romanian deadlift in; flat dumbbell press and curls out. The curl stays
   defined (`defineExercise`) because older sessions and backups refer to it.
-- Saved plans are copies, so 计划 offers 「换成新的周一」 when the active plan still has the old Monday. It appends a version.
+- Saved plans are copies, so 计划 offers revised default days (`REVISED_DAYS`) that no saved version has contained. Accepting appends a version.
 - Any exercise can be ticked complete from 今日 or focus mode, one at a time or a whole mission. No performance is invented:
   the row reads 「已完成 · 未记录数据」, XP and adherence count, volume, records and suggestions do not.
 - Ticking today before a session exists asks first; confirming logs it as 补记, without a readiness check. Exercises with
@@ -123,6 +123,15 @@
 - Strength suggestions and prefilled weights compare equal prescriptions (sets and reps), so light Monday and heavy Wednesday
   squats do not mix. With no equal prescription yet, the last one is shown with a warning.
 - Plan diffs match tasks by exercise, not positional id.
+
+## School/home versions and skipped basketball days (2026-12-22)
+
+- Only strength days have a home version. It is derived when a date is resolved, never saved into the plan, so plan edits
+  apply to both. A choice for one date wins over the holiday period; a started session never changes.
+- Smith, home pulldown, home row, lying leg curl and dumbbell deadlift are separate exercises, so their weights and records
+  stay apart. Other cable exercises share one history although weight stacks differ between machines.
+- A basketball day without a court can be skipped today or ahead. It becomes a rest day: the streak holds, no XP, and no
+  weekly bonus that week. It can be restored. There is no indoor replacement, at the user's request.
 
 ## Open questions
 

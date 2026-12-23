@@ -31,10 +31,10 @@ const raw: [string,Category,string][] [] = [
 动态摆腿|每侧 10 次|1|10|10|0|check|0|1
 行进间弓步|每侧 8 次|1|8|8|0|check|0|1
 横向滑步|2 × 15 米|2
-渐进式加速跑|2 × 15 米|2`],['弹跳专项','power',`原地纵跳|3 × 3|3|3|3|120|jump
+渐进式加速跑|2 × 15 米|2`],['弹跳专项','power',`落地稳定|2 × 5 · 轻跳后稳住 2 秒|2|5|5|60|check
+小弹跳|2 × 20 · 低而快，只用脚踝|2|20|20|60|check
+原地纵跳|3 × 3|3|3|3|120|jump
 助跑摸高|3 × 3|3|3|3|120|jump`],['运球专项','handling',`左右手低位大力运球|每侧 60 秒|1|0|0|0|handling|60|1
-左右手高位运球|每侧 45 秒|1|0|0|0|handling|45|1
-体前交叉变向|60 秒|1|0|0|0|handling|60
 胯下运球|60 秒|1|0|0|0|handling|60
 背后运球|60 秒|1|0|0|0|handling|60
 组合变向运球|2 分钟|1|0|0|0|handling|120
@@ -85,12 +85,13 @@ const raw: [string,Category,string][] [] = [
 锤式弯举|2 × 10–12|2|10|12|60|strength
 绳索三头肌下压|3 × 12|3|12|12|60|strength`],['核心训练','core',`悬垂举腿|3 × 8–12|3|8|12|60|strength
 死虫式|每侧 2 × 10|2|10|10|45|strength|0|1`]],
- [['动态热身','warmup',`慢跑|5 分钟|1|0|0|0|timed|300
+ [['动态热身','warmup',`慢跑|3 分钟|1|0|0|0|timed|180
+跳绳|2 × 60 秒|2|0|0|60|timed|60
 动态摆腿|每侧 10 次|1|10|10|0|check|0|1
 行进间弓步|每侧 8 次|1|8|8|0|check|0|1
-横向滑步|2 × 15 米|2
 渐进式加速跑|3 × 15 米|3
-轻强度上篮|每侧 10 次|1|10|10|0|check|0|1`],['弹跳及爆发力','power',`立定跳远|3 × 3|3|3|3|120|jump
+轻强度上篮|每侧 10 次|1|10|10|0|check|0|1`],['弹跳及爆发力','power',`减速急停|2 × 3 · 中速跑，三步内停稳|2|3|3|60|check
+立定跳远|3 × 3|3|3|3|120|jump
 助跑摸高|3 × 3|3|3|3|120|jump
 短距离加速冲刺|3 × 15 米|3|0|0|90|jump`],['运球及实战技术','game',`左右手组合运球|3 分钟|1|0|0|0|handling|180
 行进间变速变向|5 分钟|1|0|0|0|handling|300
@@ -152,6 +153,18 @@ const cues: Record<string,[string,string,string,string]> = {
 '绳索三头肌下压':['Triceps pushdown','肱三头肌','绳索器械','肘固定在身体两侧，仅伸展前臂下压，控制还原。'],
 '悬垂举腿':['Hanging leg raise','腹肌','单杠','肩胛主动稳定，以腹部带动骨盆后倾抬腿，避免摆荡；可改屈膝。'],
 '死虫式':['Dead bug','核心','垫子','仰卧抬起四肢，保持腰部位置稳定，缓慢伸展对侧手脚再回位。'],
+'落地稳定':['Snap-down landing','下肢','平整场地','轻轻跳起，双脚同时落地，屈髋屈膝，膝盖对准脚尖，稳住 2 秒再做下一次。'],
+'小弹跳':['Pogo jumps','小腿与跟腱','平整场地','膝盖微屈，主要用脚踝连续轻跳，跳得低、触地快，前脚掌先着地。'],
+'跳绳':['Jump rope','小腿与跟腱','跳绳','手腕转绳，跳得低，落地轻，保持放松的节奏。'],
+'减速急停':['Deceleration stop','臀腿','平整场地','中等速度跑几步，降低重心，用两三个小步停稳，膝盖不内扣。'],
+'史密斯深蹲':['Smith machine squat','股四头肌','史密斯机','脚略放在杆的前方，调好安全挡，腹部支撑，下蹲到可控制深度再起身。各机器杆重不同，每次用同一种方式记重量。'],
+'史密斯罗马尼亚硬拉':['Smith Romanian deadlift','腘绳肌','史密斯机','杆贴近大腿，膝微屈，髋向后移，脊柱中立，感到后侧拉伸后伸髋站起。'],
+'哑铃罗马尼亚硬拉':['Dumbbell Romanian deadlift','腘绳肌','哑铃','哑铃贴近腿前侧，膝微屈，髋向后移，脊柱中立，感到后侧拉伸后伸髋站起。'],
+'俯卧腿弯举':['Lying leg curl','腘绳肌','俯卧腿弯举器','俯卧，膝盖对准器械轴心，髋部贴紧垫子，屈膝拉回后缓慢还原。'],
+'龙门架下拉':['Cable pulldown','背阔肌','龙门架','滑轮调到高处，坐或跪稳，肘向下拉至身体两侧，再缓慢还原。'],
+'龙门架划船':['Cable row','上背','龙门架','滑轮调到腹部高度，躯干稳定，向髋部方向拉肘，避免后仰借力。'],
+'仰卧举腿':['Lying leg raise','腹肌','垫子','仰卧，腰部贴地，双腿抬起后缓慢放下，腰快离地时就停；可改屈膝。'],
+'原地踏步热身':['March in place','全身','徒手','原地高抬腿踏步并摆臂，由慢到快，直到身体发热。'],
 '立定跳远':['Standing broad jump','下肢','平整场地','双脚平行，摆臂蹬地向前跳，双脚落地屈髋屈膝缓冲。'],
 '短距离加速冲刺':['Short acceleration sprint','下肢','平整跑道','确认场地与减速空间，逐步加速，脚落在身体附近，保持动作质量。'],
 '防守滑步':['Defensive slide','臀腿','球场','降低重心，脚步短而快，脚不交叉，膝盖对齐脚尖。'],
@@ -193,15 +206,13 @@ const ballCues:Record<string,[string,string]>={
 '轻强度上篮':['Easy layup','左右侧轻松上篮，控制速度与落地强度。'],
 '突破及对抗终结':['Contact finishing','先无对抗熟悉路线，再增加轻度对抗，避免危险身体接触。'],
 };
-const alias:Record<string,string>={'轻重量上斜卧推':'上斜哑铃卧推','轻重量哑铃卧推':'平板哑铃卧推','轻重量杠铃深蹲':'杠铃深蹲','轻松慢跑':'慢跑','轻柔脚踝活动':'脚踝活动','引体向上或高位下拉':'高位下拉'};
+const alias:Record<string,string>={'轻重量上斜卧推':'上斜哑铃卧推','轻重量哑铃卧推':'平板哑铃卧推','轻重量杠铃深蹲':'杠铃深蹲','轻重量史密斯深蹲':'史密斯深蹲','轻松慢跑':'慢跑','轻柔脚踝活动':'脚踝活动','引体向上或高位下拉':'高位下拉'};
 export const exercises:Record<string,ExerciseDefinition>={};
 function stableId(name:string){return 'ex-'+Array.from(name).map(c=>c.codePointAt(0)!.toString(36)).join('-');}
-/** Title of the approved Monday before 2026-12-22; plans that still use it are offered the new one. */
-export const PREVIOUS_MONDAY_TITLE='上肢增肌与核心';
 function defineExercise(name:string,kind:ExerciseKind,category:Category):string{
  const exerciseId=stableId(name), cue=cues[alias[name]||name], ball=ballCues[name];
  if(!cue&&!ball)throw new Error('Missing instructions: '+name);
- exercises[exerciseId]??={id:exerciseId,name,english:cue?.[0]||ball[0],kind,category,primary:[cue?.[1]||'篮球技术'],secondary:category==='strength'?['核心稳定']:[],equipment:(cue?.[2]||'篮球、球场').split('、'),objective:category==='warmup'?'提高体温与动作准备':category==='recovery'?'舒适活动与恢复':ball?'提升动作控制与技术一致性':`发展${cue?.[1]}与动作控制`,instructions:[cue?.[3]||ball[1]],breathing:'保持自然呼吸；力量动作发力时呼气、回程吸气，避免长时间憋气。',mistakes:ball?['只盯球而忽视场地','疲劳后动作变形仍追求速度']:['失去躯干稳定','借力、弹震或强求动作幅度'],safety:'出现疼痛、关节不稳或症状加重时停止该动作，选择无痛替代；必要时咨询专业医护。',alternatives:[],loading:/哑铃|锤式|保加利亚/.test(name)?'single-dumbbell':/杠铃|硬拉|绳索|下拉|坐姿腿/.test(name)?'total':kind==='strength'?'bodyweight':'none'};
+ exercises[exerciseId]??={id:exerciseId,name,english:cue?.[0]||ball[0],kind,category,primary:[cue?.[1]||'篮球技术'],secondary:category==='strength'?['核心稳定']:[],equipment:(cue?.[2]||'篮球、球场').split('、'),objective:category==='warmup'?'提高体温与动作准备':category==='recovery'?'舒适活动与恢复':ball?'提升动作控制与技术一致性':`发展${cue?.[1]}与动作控制`,instructions:[cue?.[3]||ball[1]],breathing:'保持自然呼吸；力量动作发力时呼气、回程吸气，避免长时间憋气。',mistakes:ball?['只盯球而忽视场地','疲劳后动作变形仍追求速度']:['失去躯干稳定','借力、弹震或强求动作幅度'],safety:'出现疼痛、关节不稳或症状加重时停止该动作，选择无痛替代；必要时咨询专业医护。',alternatives:[],loading:/哑铃|锤式|保加利亚/.test(name)?'single-dumbbell':/杠铃|史密斯|硬拉|绳索|下拉|龙门架|腿弯举/.test(name)?'total':kind==='strength'?'bodyweight':'none'};
  return exerciseId;
 }
 export const program:DailyWorkoutTemplate[]=raw.map((missions,day)=>({id:`v3-day-${day}`,day,title:rows[day][0],type:rows[day][1] as DailyWorkoutTemplate['type'],location:rows[day][2],duration:rows[day][3],objective:rows[day][5],missions:missions.map(([title,category,lines],mi):Mission=>({id:`d${day}-m${mi}`,title,category,tasks:lines.split('\n').map((line,ti):ExerciseTask=>{
@@ -211,6 +222,29 @@ export const program:DailyWorkoutTemplate[]=raw.map((missions,day)=>({id:`v3-day
 })}))}));
 // No longer planned, but older sessions, plan versions and backups still refer to it.
 defineExercise('哑铃二头肌弯举','strength','strength');
+defineExercise('左右手高位运球','handling','handling');
+/** Strength-day swaps for a home gym with dumbbells, a Smith machine, a cable station and a lying leg curl. */
+const homeSwapNames:[string,string,ExerciseKind,Category][]=[
+ ['跑步机慢走','原地踏步热身','timed','warmup'],
+ ['固定单车','原地踏步热身','timed','warmup'],
+ ['轻重量杠铃深蹲','轻重量史密斯深蹲','check','warmup'],
+ ['杠铃深蹲','史密斯深蹲','strength','strength'],
+ ['罗马尼亚硬拉','史密斯罗马尼亚硬拉','strength','strength'],
+ ['坐姿腿弯举','俯卧腿弯举','strength','strength'],
+ ['高位下拉','龙门架下拉','strength','strength'],
+ ['引体向上或高位下拉','龙门架下拉','strength','strength'],
+ ['坐姿绳索划船','龙门架划船','strength','strength'],
+ ['悬垂举腿','仰卧举腿','strength','core'],
+];
+export const homeSwaps:Record<string,string>=Object.fromEntries(homeSwapNames.map(([from,to,kind,category])=>[stableId(from),defineExercise(to,kind,category)]));
+/** Monday's deadlift is light, so dumbbells are enough. */
+export const homeMondaySwaps:Record<string,string>={[stableId('罗马尼亚硬拉')]:defineExercise('哑铃罗马尼亚硬拉','strength','strength')};
+/** The exercise that marks each revised default day. Saved plans that never had it are offered the revision. */
+export const REVISED_DAYS:{day:number;marker:string;summary:string}[]=[
+ {day:0,marker:stableId('杠铃深蹲'),summary:'周一：加入中等重量深蹲和偏轻的罗马尼亚硬拉，去掉平板哑铃卧推和二头肌弯举'},
+ {day:1,marker:stableId('小弹跳'),summary:'周二：加入落地稳定和小弹跳，去掉高位运球和体前交叉变向（组合运球里仍会练到变向）'},
+ {day:5,marker:stableId('跳绳'),summary:'周六：加入跳绳和减速急停，慢跑减到 3 分钟，去掉热身里的横向滑步'},
+];
 // Same exercise occurs in warmup and work sets; preserve the most specific logging kind.
 for(const d of program)for(const m of d.missions)for(const t of m.tasks){const e=exercises[t.exerciseId];if(m.category==='strength'||m.category==='core')e.category=m.category;}
 program[3].missions[2].tasks.find(t=>exercises[t.exerciseId].name==='后撤步投篮')!.target=10;

@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { exercises, PREVIOUS_MONDAY_TITLE, program } from '../../src/data/program';
+import { exercises, program } from '../../src/data/program';
 import { AthleteDB } from '../../src/db/database';
 import { LocalRepository } from '../../src/db/repository';
 import { streaks } from '../../src/domain/gamification';
@@ -399,21 +399,96 @@ describe('ticking without data', () => {
   });
 });
 
-describe('adopting the new default Monday', () => {
-  it('appends a version that changes only Monday and keeps started sessions', async () => {
+describe('adopting revised default days', () => {
+  it('appends a version that changes only days no version has had, and keeps started sessions', async () => {
     const repository = await freshRepository();
     const v1 = (await repository.database.planVersions.toArray())[0];
     const old = structuredClone(v1.days);
-    old[0].title = PREVIOUS_MONDAY_TITLE;
-    old[2].title = '我的周三';
-    await repository.savePlan(old, '旧计划');
+    old[0].title = '我的周一'; // already has the squat, so it is not offered again
+    old[1].missions = old[1].missions.slice(0, 1);
+    await repository.database.planVersions.update(v1.id, { days: old });
     const id = await repository.startSession(MONDAY, READY);
-    await repository.adoptDefaultMonday();
+    await repository.adoptRevisedDays();
     const latest = (await repository.database.planVersions.orderBy('version').toArray()).at(-1)!;
-    expect(latest.version).toBe(3);
-    expect(latest.days[0]).toEqual(program[0]);
-    expect(latest.days[2].title).toBe('我的周三');
-    expect((await repository.database.sessions.get(id))!.snapshot.title).toBe(PREVIOUS_MONDAY_TITLE);
-    expect((await repository.planForDate('2026-12-21')).template!.title).toBe(program[0].title);
+    expect(latest.version).toBe(2);
+    expect(latest.days[0].title).toBe('我的周一');
+    expect(latest.days[1]).toEqual(program[1]);
+    expect((await repository.database.sessions.get(id))!.snapshot.title).toBe('我的周一');
+    await expect(repository.adoptRevisedDays()).rejects.toThrow('已经是最新');
+  });
+});
+
+describe('school and home strength versions', () => {
+  const names = async (repository: LocalRepository, date: string) =>
+    allTasks((await repository.planForDate(date)).template!).map((t) => exercises[t.exerciseId].name);
+
+  it('uses home equipment inside the period, with the same doses, and leaves basketball alone', async () => {
+    const repository = await freshRepository();
+    const school = (await repository.planForDate('2026-12-16')).template!;
+    const ball = await names(repository, TUESDAY);
+    await repository.setHomePeriod(MONDAY, '2026-12-20');
+    const home = (await repository.planForDate('2026-12-16')).template!;
+    expect(home.location).toBe('家里');
+    expect(allTasks(home).map((t) => t.dose)).toEqual(allTasks(school).map((t) => t.dose));
+    expect(await names(repository, '2026-12-16')).toEqual(expect.arrayContaining(['史密斯深蹲', '史密斯罗马尼亚硬拉', '俯卧腿弯举']));
+    expect(await names(repository, MONDAY)).toContain('哑铃罗马尼亚硬拉');
+    expect((await names(repository, '2026-12-18')).join()).not.toMatch(/引体|悬垂|单车/);
+    expect(await names(repository, TUESDAY)).toEqual(ball);
+    expect(await names(repository, '2026-12-21')).toContain('杠铃深蹲');
+  });
+
+  it('lets one day differ, freezes a started day, and survives a backup', async () => {
+    const repository = await freshRepository();
+    await repository.setHomePeriod(MONDAY, '2026-12-20');
+    await repository.setLocation(MONDAY, 'school');
+    expect(await names(repository, MONDAY)).toContain('杠铃深蹲');
+    await repository.setLocation(MONDAY, 'home');
+    const id = await repository.startSession(MONDAY, READY);
+    await expect(repository.setLocation(MONDAY, 'school')).rejects.toThrow('已经开始');
+    const backup = await repository.exportBackup();
+    const other = await freshRepository();
+    await other.importBackup(JSON.parse(JSON.stringify(backup)), 'replace');
+    expect((await other.settings()).homeEnd).toBe('2026-12-20');
+    expect((await other.database.sessions.get(id))!.snapshot.location).toBe('家里');
+  });
+
+  it('moves the saved plan, not its home version', async () => {
+    const repository = await freshRepository();
+    await repository.setLocation('2026-12-16', 'home');
+    await repository.reschedule('2026-12-16', '2026-12-20');
+    expect(await names(repository, '2026-12-20')).toContain('杠铃深蹲');
+  });
+
+  it('rejects an incomplete or reversed period', async () => {
+    const repository = await freshRepository();
+    await expect(repository.setHomePeriod(MONDAY, null)).rejects.toThrow('开始和结束');
+    await expect(repository.setHomePeriod('2026-12-20', MONDAY)).rejects.toThrow('不能早于');
+  });
+});
+
+describe('skipping a basketball day', () => {
+  it('keeps the streak without XP, and can be undone', async () => {
+    const repository = await freshRepository();
+    const id = await repository.startSession(MONDAY, null);
+    const session = (await repository.database.sessions.get(id))!;
+    await repository.tickTasks(id, allTasks(session.snapshot).map((t) => t.id));
+    const xp = await netXP(repository);
+    await repository.skipDay(TUESDAY);
+    const streakOn = async () =>
+      streaks(await repository.database.sessions.toArray(), '2026-12-16', MONDAY, await repository.database.overrides.toArray()).current;
+    expect(await streakOn()).toBe(1);
+    expect(await netXP(repository)).toBe(xp);
+    await repository.unskipDay(TUESDAY);
+    expect(await streakOn()).toBe(0);
+    expect((await repository.planForDate(TUESDAY)).template!.type).toBe('basketball');
+  });
+
+  it('refuses strength days, past days and started days', async () => {
+    freezeAt('2026-12-15T17:00:00Z');
+    const repository = await freshRepository();
+    await expect(repository.skipDay('2026-12-16')).rejects.toThrow('只有篮球日');
+    await expect(repository.skipDay(MONDAY)).rejects.toThrow('今天或以后');
+    await repository.startSession(TUESDAY, READY);
+    await expect(repository.skipDay(TUESDAY)).rejects.toThrow('已经开始');
   });
 });

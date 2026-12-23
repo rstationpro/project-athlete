@@ -89,3 +89,27 @@ test('a forgotten workout is ticked off from the daily list', async ({ page }) =
   await noHorizontalOverflow(page);
   expect(errors).toEqual([]);
 });
+
+test('strength switches to home equipment and a cold basketball day can be skipped', async ({ page }) => {
+  const errors = watchErrors(page);
+  await openApp(page);
+  await page.getByRole('button', { name: /MISSION 02/ }).click();
+  await page.getByRole('button', { name: '家里', exact: true }).click();
+  await expect(page.getByRole('button', { name: '勾选完成史密斯深蹲' })).toBeVisible();
+  await noHorizontalOverflow(page);
+
+  // The date fields stay inside their card on a phone.
+  await goTab(page, '计划', '训练计划');
+  const card = await page.getByRole('region', { name: '放假在家训练' }).boundingBox();
+  const field = await page.getByLabel('结束日期').boundingBox();
+  expect(field!.x + field!.width).toBeLessThanOrEqual(card!.x + card!.width);
+  await goTab(page, '今日', '今天，向前一步。');
+
+  await page.getByRole('button', { name: /^2026-12-15/ }).click();
+  await expect(page.getByRole('group', { name: '训练地点' })).toHaveCount(0);
+  await page.getByRole('button', { name: '太冷或没场地，跳过这天' }).click();
+  await expect(page.getByText('这天已跳过。')).toBeVisible();
+  await page.getByRole('button', { name: '又能练了，恢复训练' }).click();
+  await expect(page.getByRole('button', { name: '太冷或没场地，跳过这天' })).toBeVisible();
+  expect(errors).toEqual([]);
+});

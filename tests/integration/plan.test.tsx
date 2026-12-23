@@ -1,7 +1,7 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { DataProvider } from '../../src/app/context';
-import { exercises, PREVIOUS_MONDAY_TITLE } from '../../src/data/program';
+import { exercises, REVISED_DAYS } from '../../src/data/program';
 import { repository } from '../../src/db/repository';
 import { allTasks } from '../../src/domain/training';
 import { Plan } from '../../src/features/training-plan/Plan';
@@ -109,13 +109,32 @@ describe('计划 page', () => {
   });
 });
 
-describe('new default Monday', () => {
-  it('is offered to a saved older plan and disappears once adopted', async () => {
+describe('revised default days', () => {
+  it('are offered to a saved older plan and disappear once adopted', async () => {
     const [plan] = await repository.database.planVersions.toArray();
-    await repository.database.planVersions.update(plan.id, { days: plan.days.map((d, i) => (i ? d : { ...d, title: PREVIOUS_MONDAY_TITLE })) });
+    const markers = REVISED_DAYS.map((r) => r.marker);
+    const days = plan.days.map((d, i) =>
+      REVISED_DAYS.some((r) => r.day === i) ? { ...d, missions: d.missions.map((m) => ({ ...m, tasks: m.tasks.filter((t) => !markers.includes(t.exerciseId)) })) } : d,
+    );
+    await repository.database.planVersions.update(plan.id, { days });
     await renderPage();
-    fireEvent.click(screen.getByRole('button', { name: '换成新的周一' }));
-    await waitFor(() => expect(screen.queryByRole('button', { name: '换成新的周一' })).not.toBeInTheDocument());
+    expect(screen.getByText(/^周二：加入落地稳定和小弹跳/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: '更新计划' }));
+    await waitFor(() => expect(screen.queryByRole('button', { name: '更新计划' })).not.toBeInTheDocument());
     expect(await versions()).toEqual([1, 2]);
+  });
+});
+
+describe('放假在家训练', () => {
+  it('saves and clears the home period', async () => {
+    await renderPage();
+    const card = region('放假在家训练');
+    fireEvent.change(within(card).getByLabelText('开始日期'), { target: { value: '2026-12-16' } });
+    fireEvent.change(within(card).getByLabelText('结束日期'), { target: { value: '2027-01-10' } });
+    fireEvent.click(within(card).getByRole('button', { name: '保存日期' }));
+    expect(await screen.findByText(/已设置：2026-12-16 至 2027-01-10/)).toBeInTheDocument();
+    expect(screen.getAllByText('家里版')).toHaveLength(2); // Wednesday and Friday this week
+    fireEvent.click(within(card).getByRole('button', { name: '清除' }));
+    await waitFor(() => expect(screen.queryByText('家里版')).not.toBeInTheDocument());
   });
 });

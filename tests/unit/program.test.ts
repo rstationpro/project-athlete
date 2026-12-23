@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { exercises, program } from '../../src/data/program';
-import { allTasks } from '../../src/domain/training';
+import { allTasks, highImpact } from '../../src/domain/training';
 import { templateSchema } from '../../src/types/schema';
 
 describe('approved V3 seed program', () => {
   it('keeps every prescribed task per day', () => {
-    expect(program.map((day) => allTasks(day).length)).toEqual([17, 21, 14, 18, 15, 16, 7]);
+    expect(program.map((day) => allTasks(day).length)).toEqual([17, 21, 14, 18, 15, 17, 7]);
   });
 
   it('follows the gym/basketball/recovery weekly pattern', () => {
@@ -59,5 +59,12 @@ describe('approved V3 seed program', () => {
       const ids = allTasks(day).map((t) => t.exerciseId);
       expect(new Set(ids).size).toBe(ids.length);
     }
+  });
+
+  it('adds elastic and landing work on Tuesday and Saturday only, stopped by an ankle complaint', () => {
+    const elastic = /落地稳定|小弹跳|跳绳|减速急停/;
+    const perDay = program.map((day) => allTasks(day).filter((t) => elastic.test(exercises[t.exerciseId].name)));
+    expect(perDay.map((tasks) => tasks.length)).toEqual([0, 2, 0, 0, 0, 2, 0]);
+    expect(perDay.flat().every((t) => highImpact(t))).toBe(true);
   });
 });
