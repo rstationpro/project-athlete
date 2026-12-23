@@ -95,13 +95,14 @@ export interface PlanDiff {
 
 const restText = (t: ExerciseTask) => (t.rest ? ` · 休息 ${t.rest} 秒` : '');
 
+/** Tasks are matched by exercise (unique within a day), because task ids are positional and differ between seed revisions. */
 export function planDiff(before: DailyWorkoutTemplate[], after: DailyWorkoutTemplate[]): PlanDiff {
   const diff: PlanDiff = { removed: [], added: [], jumpIncreases: [], changed: [] };
   before.forEach((day, index) => {
-    const nextTasks = new Map(allTasks(after[index]).map((t) => [t.id, t]));
+    const nextTasks = new Map(allTasks(after[index]).map((t) => [t.exerciseId, t]));
     for (const task of allTasks(day)) {
       const base = { day: index, dayTitle: day.title, taskId: task.id, name: exercises[task.exerciseId].name };
-      const next = nextTasks.get(task.id);
+      const next = nextTasks.get(task.exerciseId);
       if (!next) {
         diff.removed.push({ ...base, from: task.dose, to: '移除' });
         continue;
@@ -113,8 +114,8 @@ export function planDiff(before: DailyWorkoutTemplate[], after: DailyWorkoutTemp
       if (exercises[task.exerciseId].kind === 'jump' && next.sets > task.sets) diff.jumpIncreases.push(change);
       else diff.changed.push(change);
     }
-    const previous = new Set(allTasks(day).map((t) => t.id));
-    for (const task of allTasks(after[index]).filter((t) => !previous.has(t.id))) {
+    const previous = new Set(allTasks(day).map((t) => t.exerciseId));
+    for (const task of allTasks(after[index]).filter((t) => !previous.has(t.exerciseId))) {
       const change = { day: index, dayTitle: after[index].title, taskId: task.id, name: exercises[task.exerciseId].name, from: '新增', to: task.dose + restText(task) };
       if (exercises[task.exerciseId].kind === 'jump') diff.jumpIncreases.push(change);
       else diff.added.push(change);

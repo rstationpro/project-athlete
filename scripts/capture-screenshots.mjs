@@ -33,13 +33,13 @@ const shot = async (name, options = {}) => {
   await page.screenshot({ path: `${OUT}${name}.jpg`, type: 'jpeg', quality: 80, ...options });
 };
 
-/** Logs the upper-body mission (tasks 6–12) at a synthetic working weight in lb. */
+/** Logs the strength mission (tasks 9–15) at a synthetic working weight in lb. */
 async function mondayWorkout(weight, focusShot) {
   await page.getByRole('button', { name: /开始训练/ }).first().click();
   await page.getByRole('button', { name: '确认状态，开始训练' }).click();
   await page.getByText('FOCUS MODE').waitFor();
   await page.getByRole('button', { name: '训练选项' }).click();
-  await page.getByLabel('跳到动作').selectOption('5');
+  await page.getByLabel('跳到动作').selectOption('8');
   await page.waitForTimeout(300);
   for (let task = 0; task < 7; task++) {
     const load = page.getByLabel('当前重量', { exact: true });

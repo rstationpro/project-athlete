@@ -1,7 +1,7 @@
 import type {Category,DailyWorkoutTemplate,ExerciseDefinition,ExerciseKind,ExerciseTask,Mission} from '../types/schema';
 // Approved V3 targets. Session adaptation never mutates these seed objects.
 const rows: [string,string,string,string,Category,string][] = [
- ['上肢增肌与核心','gym','健身房','60–75 分钟','strength','发展胸部、肩宽、背部、手臂与腹部'],
+ ['全身力量与核心','gym','健身房','65–80 分钟','strength','中等强度下肢力量，配合胸、背、肩与腹部；腿部不练到力竭，为周二弹跳留体力'],
  ['篮球技术与弹跳专项','basketball','篮球场','60–90 分钟','power','提升弹跳、控球、投篮与个人进攻'],
  ['下肢力量与核心','gym','健身房','60–75 分钟','strength','提升下肢相对力量、后链力量与稳定性'],
  ['篮球技术专项','basketball','篮球场','60–75 分钟','handling','低强度技术日：弱手、投篮、脚步和节奏；不安排最大强度跳跃或冲刺'],
@@ -12,16 +12,19 @@ const rows: [string,string,string,string,Category,string][] = [
 // name | dosage | sets | min reps | max reps | rest seconds | kind | duration seconds | per side | shot target | target mode
 const raw: [string,Category,string][] [] = [
  [ ['动态热身','warmup',`跑步机慢走|5 分钟|1|0|0|0|timed|300
+徒手臀桥|2 × 12|2|12|12
+徒手深蹲|2 × 10|2|10|10
 手臂画圈|前后各 15 次
 弹力带水平拉伸|2 组 × 15 次|2|15|15
 肩胛俯卧撑|2 组 × 10 次|2|10|10
-轻重量上斜卧推|2 组|2`], ['上肢增肌','strength',`上斜哑铃卧推|3 × 8–12|3|8|12|120|strength
-平板哑铃卧推|3 × 8–12|3|8|12|120|strength
+轻重量杠铃深蹲|2–3 组|2
+轻重量上斜卧推|2 组|2`], ['全身力量','strength',`杠铃深蹲|3 × 5 · 中等重量，每组留 3–4 次余力|3|5|5|150|strength
+罗马尼亚硬拉|2 × 8 · 偏轻，每组留 3–4 次余力|2|8|8|120|strength
+上斜哑铃卧推|3 × 8–12|3|8|12|120|strength
 高位下拉|3 × 8–12|3|8|12|90|strength
 坐姿绳索划船|3 × 10–12|3|10|12|90|strength
 哑铃侧平举|3 × 12–15|3|12|15|60|strength
-绳索面拉|2 × 12–15|2|12|15|60|strength
-哑铃二头肌弯举|2 × 10–12|2|10|12|60|strength`],['核心训练','core',`绳索卷腹|3 × 12–15|3|12|15|60|strength
+绳索面拉|2 × 12–15|2|12|15|60|strength`],['核心训练','core',`绳索卷腹|3 × 12–15|3|12|15|60|strength
 平板支撑|2 × 45 秒|2|0|0|45|timed|45`]],
  [['动态热身','warmup',`慢跑|3 分钟|1|0|0|0|timed|180
 脚踝活动|每侧 10 次|1|10|10|0|check|0|1
@@ -193,13 +196,21 @@ const ballCues:Record<string,[string,string]>={
 const alias:Record<string,string>={'轻重量上斜卧推':'上斜哑铃卧推','轻重量哑铃卧推':'平板哑铃卧推','轻重量杠铃深蹲':'杠铃深蹲','轻松慢跑':'慢跑','轻柔脚踝活动':'脚踝活动','引体向上或高位下拉':'高位下拉'};
 export const exercises:Record<string,ExerciseDefinition>={};
 function stableId(name:string){return 'ex-'+Array.from(name).map(c=>c.codePointAt(0)!.toString(36)).join('-');}
-export const program:DailyWorkoutTemplate[]=raw.map((missions,day)=>({id:`v3-day-${day}`,day,title:rows[day][0],type:rows[day][1] as DailyWorkoutTemplate['type'],location:rows[day][2],duration:rows[day][3],objective:rows[day][5],missions:missions.map(([title,category,lines],mi):Mission=>({id:`d${day}-m${mi}`,title,category,tasks:lines.split('\n').map((line,ti):ExerciseTask=>{
- const [name,dose,sets='1',min='0',max=min,rest='0',kind='check',seconds='0',side='0',target,mode]=line.split('|');
+/** Title of the approved Monday before 2026-12-22; plans that still use it are offered the new one. */
+export const PREVIOUS_MONDAY_TITLE='上肢增肌与核心';
+function defineExercise(name:string,kind:ExerciseKind,category:Category):string{
  const exerciseId=stableId(name), cue=cues[alias[name]||name], ball=ballCues[name];
  if(!cue&&!ball)throw new Error('Missing instructions: '+name);
- exercises[exerciseId]??={id:exerciseId,name,english:cue?.[0]||ball[0],kind:kind as ExerciseKind,category,primary:[cue?.[1]||'篮球技术'],secondary:category==='strength'?['核心稳定']:[],equipment:(cue?.[2]||'篮球、球场').split('、'),objective:category==='warmup'?'提高体温与动作准备':category==='recovery'?'舒适活动与恢复':ball?'提升动作控制与技术一致性':`发展${cue?.[1]}与动作控制`,instructions:[cue?.[3]||ball[1]],breathing:'保持自然呼吸；力量动作发力时呼气、回程吸气，避免长时间憋气。',mistakes:ball?['只盯球而忽视场地','疲劳后动作变形仍追求速度']:['失去躯干稳定','借力、弹震或强求动作幅度'],safety:'出现疼痛、关节不稳或症状加重时停止该动作，选择无痛替代；必要时咨询专业医护。',alternatives:[],loading:/哑铃|锤式|保加利亚/.test(name)?'single-dumbbell':/杠铃|硬拉|绳索|下拉|坐姿腿/.test(name)?'total':kind==='strength'?'bodyweight':'none'};
+ exercises[exerciseId]??={id:exerciseId,name,english:cue?.[0]||ball[0],kind,category,primary:[cue?.[1]||'篮球技术'],secondary:category==='strength'?['核心稳定']:[],equipment:(cue?.[2]||'篮球、球场').split('、'),objective:category==='warmup'?'提高体温与动作准备':category==='recovery'?'舒适活动与恢复':ball?'提升动作控制与技术一致性':`发展${cue?.[1]}与动作控制`,instructions:[cue?.[3]||ball[1]],breathing:'保持自然呼吸；力量动作发力时呼气、回程吸气，避免长时间憋气。',mistakes:ball?['只盯球而忽视场地','疲劳后动作变形仍追求速度']:['失去躯干稳定','借力、弹震或强求动作幅度'],safety:'出现疼痛、关节不稳或症状加重时停止该动作，选择无痛替代；必要时咨询专业医护。',alternatives:[],loading:/哑铃|锤式|保加利亚/.test(name)?'single-dumbbell':/杠铃|硬拉|绳索|下拉|坐姿腿/.test(name)?'total':kind==='strength'?'bodyweight':'none'};
+ return exerciseId;
+}
+export const program:DailyWorkoutTemplate[]=raw.map((missions,day)=>({id:`v3-day-${day}`,day,title:rows[day][0],type:rows[day][1] as DailyWorkoutTemplate['type'],location:rows[day][2],duration:rows[day][3],objective:rows[day][5],missions:missions.map(([title,category,lines],mi):Mission=>({id:`d${day}-m${mi}`,title,category,tasks:lines.split('\n').map((line,ti):ExerciseTask=>{
+ const [name,dose,sets='1',min='0',max=min,rest='0',kind='check',seconds='0',side='0',target,mode]=line.split('|');
+ const exerciseId=defineExercise(name,kind as ExerciseKind,category);
  return {id:`d${day}-m${mi}-t${ti}`,exerciseId,dose,sets:+sets,repsMin:+min,repsMax:+max,rest:+rest,seconds:+seconds,perSide:side==='1',optional:day===6,...(target?{target:+target,targetMode:mode as 'makes'|'attempts'}:{})};
 })}))}));
+// No longer planned, but older sessions, plan versions and backups still refer to it.
+defineExercise('哑铃二头肌弯举','strength','strength');
 // Same exercise occurs in warmup and work sets; preserve the most specific logging kind.
 for(const d of program)for(const m of d.missions)for(const t of m.tasks){const e=exercises[t.exerciseId];if(m.category==='strength'||m.category==='core')e.category=m.category;}
 program[3].missions[2].tasks.find(t=>exercises[t.exerciseId].name==='后撤步投篮')!.target=10;

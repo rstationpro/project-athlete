@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { exercises, program } from '../../src/data/program';
+import { exercises, PREVIOUS_MONDAY_TITLE, program } from '../../src/data/program';
 import { AthleteDB } from '../../src/db/database';
 import { LocalRepository } from '../../src/db/repository';
 import { streaks } from '../../src/domain/gamification';
@@ -347,5 +347,73 @@ describe('backup and restore', () => {
     await expect(target.importBackup(backup, 'replace')).rejects.toThrow();
     expect(await target.database.sessions.count()).toBe(0);
     expect(await target.database.planVersions.count()).toBe(1);
+  });
+});
+
+describe('ticking without data', () => {
+  it('completes any kind of task, earns XP, invents no data and can be undone', async () => {
+    const repository = await freshRepository();
+    const id = await repository.startSession(MONDAY, null);
+    const load = async () => (await repository.database.sessions.get(id))!;
+    const mission = (await load()).snapshot.missions[1];
+    expect(await repository.tickTasks(id, mission.tasks.map((t) => t.id))).toBe(mission.tasks.length);
+    expect(await netXP(repository)).toBe(100);
+    const squat = taskNamed(await load(), '杠铃深蹲');
+    expect((await load()).tasks[squat.id]).toMatchObject({ status: 'completed', sets: [] });
+    expect(await repository.database.records.count()).toBe(0);
+    await repository.setTaskStatus(id, squat.id, 'pending');
+    expect(await netXP(repository)).toBe(0);
+  });
+
+  it('finishes the session once everything is ticked, so it counts toward the streak', async () => {
+    const repository = await freshRepository();
+    const id = await repository.startSession(MONDAY, null);
+    const session = (await repository.database.sessions.get(id))!;
+    await repository.tickTasks(id, allTasks(session.snapshot).map((t) => t.id));
+    expect((await repository.database.sessions.get(id))!.status).toBe('finished');
+    expect(streaks(await repository.database.sessions.toArray(), MONDAY, MONDAY).current).toBe(1);
+  });
+
+  it('stays completed while sets are filled in later or undone', async () => {
+    const repository = await freshRepository();
+    const id = await repository.startSession(MONDAY, null);
+    const squat = taskNamed((await repository.database.sessions.get(id))!, '杠铃深蹲');
+    const log = async () => (await repository.database.sessions.get(id))!.tasks[squat.id];
+    await repository.tickTasks(id, [squat.id]);
+    await repository.addSet(id, squat.id, { weightKg: 60, reps: 5, rir: 3, side: 'both', skipped: false, technique: true });
+    expect(await log()).toMatchObject({ status: 'completed', sets: [{ weightKg: 60 }] });
+    await repository.undoSet(id, squat.id);
+    expect(await log()).toMatchObject({ status: 'completed', sets: [] });
+  });
+
+  it('leaves partly recorded and unsafe work untouched', async () => {
+    freezeAt('2026-12-15T17:00:00Z');
+    const repository = await freshRepository();
+    const id = await repository.startSession(TUESDAY, { ...READY, ankle: 'sore' });
+    const session = (await repository.database.sessions.get(id))!;
+    const jump = taskNamed(session, '原地纵跳');
+    const free = taskNamed(session, '罚球');
+    await repository.shot(id, free.id, 3, 5);
+    await expect(repository.tickTasks(id, [jump.id, free.id])).rejects.toThrow('没有可以直接勾选');
+    expect((await repository.database.sessions.get(id))!.tasks[free.id].status).toBe('in-progress');
+  });
+});
+
+describe('adopting the new default Monday', () => {
+  it('appends a version that changes only Monday and keeps started sessions', async () => {
+    const repository = await freshRepository();
+    const v1 = (await repository.database.planVersions.toArray())[0];
+    const old = structuredClone(v1.days);
+    old[0].title = PREVIOUS_MONDAY_TITLE;
+    old[2].title = '我的周三';
+    await repository.savePlan(old, '旧计划');
+    const id = await repository.startSession(MONDAY, READY);
+    await repository.adoptDefaultMonday();
+    const latest = (await repository.database.planVersions.orderBy('version').toArray()).at(-1)!;
+    expect(latest.version).toBe(3);
+    expect(latest.days[0]).toEqual(program[0]);
+    expect(latest.days[2].title).toBe('我的周三');
+    expect((await repository.database.sessions.get(id))!.snapshot.title).toBe(PREVIOUS_MONDAY_TITLE);
+    expect((await repository.planForDate('2026-12-21')).template!.title).toBe(program[0].title);
   });
 });

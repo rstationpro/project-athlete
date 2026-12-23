@@ -113,7 +113,7 @@ describe('personal records', () => {
   it('compares only the same exercise and loading convention, with the previous value', () => {
     const at = (date: string, weightKg: number) => {
       const session = makeSession(date);
-      const task = taskByName(session, '平板哑铃卧推');
+      const task = taskByName(session, '上斜哑铃卧推');
       session.tasks[task.id].sets = [makeSet({ weightKg, reps: 8 })];
       return session;
     };

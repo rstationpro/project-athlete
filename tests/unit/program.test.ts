@@ -5,7 +5,7 @@ import { templateSchema } from '../../src/types/schema';
 
 describe('approved V3 seed program', () => {
   it('keeps every prescribed task per day', () => {
-    expect(program.map((day) => allTasks(day).length)).toEqual([14, 21, 14, 18, 15, 16, 7]);
+    expect(program.map((day) => allTasks(day).length)).toEqual([17, 21, 14, 18, 15, 16, 7]);
   });
 
   it('follows the gym/basketball/recovery weekly pattern', () => {
@@ -41,5 +41,23 @@ describe('approved V3 seed program', () => {
   it('records the Thursday step-back target as 10 makes', () => {
     const stepBack = allTasks(program[3]).find((t) => exercises[t.exerciseId].name === '后撤步投篮');
     expect(stepBack?.target).toBe(10);
+  });
+
+  it('gives Monday moderate leg work and drops the overlapping press and curls', () => {
+    const names = allTasks(program[0]).map((t) => exercises[t.exerciseId].name);
+    expect(names).toEqual(expect.arrayContaining(['杠铃深蹲', '罗马尼亚硬拉', '徒手臀桥', '轻重量杠铃深蹲']));
+    expect(names).not.toContain('平板哑铃卧推');
+    expect(names).not.toContain('哑铃二头肌弯举');
+  });
+
+  it('still defines the retired curl for older sessions and backups', () => {
+    expect(Object.values(exercises).some((e) => e.name === '哑铃二头肌弯举')).toBe(true);
+  });
+
+  it('lists each exercise once per day, which plan comparison relies on', () => {
+    for (const day of program) {
+      const ids = allTasks(day).map((t) => t.exerciseId);
+      expect(new Set(ids).size).toBe(ids.length);
+    }
   });
 });

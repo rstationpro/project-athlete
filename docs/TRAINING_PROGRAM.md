@@ -1,6 +1,8 @@
 # Approved V3 training program
 
-The authoritative editable seed is src/data/program.ts. Monday upper hypertrophy/core (14 tasks), Tuesday basketball/jump (21), Wednesday lower/core (14), Thursday low-intensity basketball (18), Friday upper shaping/core (15), Saturday basketball/game/explosive (16), Sunday optional recovery (7). Keep every prescribed task and dosage, including warmups.
+The authoritative editable seed is src/data/program.ts. Monday full-body strength/core (17 tasks, revised 2026-12-22), Tuesday basketball/jump (21), Wednesday lower/core (14), Thursday low-intensity basketball (18), Friday upper shaping/core (15), Saturday basketball/game/explosive (16), Sunday optional recovery (7). Keep every prescribed task and dosage, including warmups.
+
+Weekly working sets: 36 upper body, 20 legs, 15 core (previously 41 / 15 / 15). Monday's squat (3 × 5) and Romanian deadlift (2 × 8) stay 3–4 reps short of failure because Tuesday is a jump day; Wednesday remains the heavy leg day.
 
 Standard jump target is three sets; session generation limits jumps to two without explicit user approval. Thursday includes no maximal jumping or sprinting. Planned recovery is optional. Time-budget/reduced-volume adaptations are explicit session changes with reason, not silent template deletion. Pickup play can explicitly replace selected individual drills.
 

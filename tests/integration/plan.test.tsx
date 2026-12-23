@@ -1,7 +1,7 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { DataProvider } from '../../src/app/context';
-import { exercises } from '../../src/data/program';
+import { exercises, PREVIOUS_MONDAY_TITLE } from '../../src/data/program';
 import { repository } from '../../src/db/repository';
 import { allTasks } from '../../src/domain/training';
 import { Plan } from '../../src/features/training-plan/Plan';
@@ -106,5 +106,16 @@ describe('计划 page', () => {
     fireEvent.change(within(dialog).getByLabelText('开始于（周一）'), { target: { value: '2026-12-07' } });
     fireEvent.click(within(dialog).getByRole('button', { name: '保存' }));
     expect(await within(region('第一训练周期')).findByText('第 2 / 12 周')).toBeInTheDocument();
+  });
+});
+
+describe('new default Monday', () => {
+  it('is offered to a saved older plan and disappears once adopted', async () => {
+    const [plan] = await repository.database.planVersions.toArray();
+    await repository.database.planVersions.update(plan.id, { days: plan.days.map((d, i) => (i ? d : { ...d, title: PREVIOUS_MONDAY_TITLE })) });
+    await renderPage();
+    fireEvent.click(screen.getByRole('button', { name: '换成新的周一' }));
+    await waitFor(() => expect(screen.queryByRole('button', { name: '换成新的周一' })).not.toBeInTheDocument());
+    expect(await versions()).toEqual([1, 2]);
   });
 });

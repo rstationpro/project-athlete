@@ -16,7 +16,7 @@
 - Default settings: timezone `America/New_York`, weight unit `lb`, distance `cm`, nickname 运动员, sound/haptics/reminders off, overload step 2.5%, three-point achievement 40% on ≥30 attempts (`defaultSettings`).
 - Exercise identity: IDs derive from the Chinese name's code points (`stableId`). Light warm-up variants (轻重量…) are separate exercises that reuse the main lift's coaching cue. The loading convention (single dumbbell / total / bodyweight) is inferred from the name.
 - `短距离加速冲刺` (sprint) is a `jump`-kind task but is excluded from the default 2-set jump cap.
-- Only `check` and `timed` tasks can be ticked complete directly; strength, shooting, handling, jump and game tasks need logged performance.
+- (Superseded 2026-12-22) Only `check` and `timed` tasks could be ticked complete directly.
 - Mission and daily XP are granted live while a session is still active. Adherence, streaks and the weekly bonus require the session to be finished.
 - Weekly bonus = every Mon–Sat planned date in a Monday-based week has a finished, adherent session (safety skips count). The display week-start setting does not affect it. Sunday is never required.
 - Sunday recovery tasks are all optional: its mission reward requires all of them, and it never earns the daily bonus.
@@ -108,6 +108,21 @@
   「补记：训练后补充的记录」. It counts on its own date for XP, adherence and streaks, like any other session.
 - 「按计划完成剩余 N 组」 (strength only) logs the remaining sets with the weight and reps on screen. RIR stays empty
   unless entered, so these sets alone never trigger a weight suggestion.
+
+## Full-body Monday and ticking without data (2026-12-22)
+
+- User-approved Monday: moderate squat and light Romanian deadlift in; flat dumbbell press and curls out. The curl stays
+  defined (`defineExercise`) because older sessions and backups refer to it.
+- Saved plans are copies, so 计划 offers 「换成新的周一」 when the active plan still has the old Monday. It appends a version.
+- Any exercise can be ticked complete from 今日 or focus mode, one at a time or a whole mission. No performance is invented:
+  the row reads 「已完成 · 未记录数据」, XP and adherence count, volume, records and suggestions do not.
+- Ticking today before a session exists asks first; confirming logs it as 补记, without a readiness check. Exercises with
+  partial data, and high-impact work after a joint or ankle complaint, still open the workout.
+- Ticking the last required task finishes the session, so it counts toward the streak.
+- Sets added later to a ticked exercise keep it completed.
+- Strength suggestions and prefilled weights compare equal prescriptions (sets and reps), so light Monday and heavy Wednesday
+  squats do not mix. With no equal prescription yet, the last one is shown with a warning.
+- Plan diffs match tasks by exercise, not positional id.
 
 ## Open questions
 

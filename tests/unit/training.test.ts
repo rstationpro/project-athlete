@@ -11,8 +11,7 @@ import {
   overloadSuggestion,
   progress,
   totalSets,
-  updateSetStatus,
-} from '../../src/domain/training';
+  updateSetStatus, previousPerformance } from '../../src/domain/training';
 import { completeTasks, makeSession, makeSet, safetySkip, taskByName } from '../fixtures';
 
 const jumpSets = (index: number, approved: boolean) =>
@@ -47,7 +46,7 @@ describe('completion and adherence', () => {
     const session = completeTasks(makeSession('2026-12-14'));
     expect(fullyComplete(session)).toBe(true);
     expect(adherent(session)).toBe(true);
-    expect(progress(session.snapshot, session)).toEqual({ done: 14, total: 14, percent: 100 });
+    expect(progress(session.snapshot, session)).toEqual({ done: 17, total: 17, percent: 100 });
   });
 
   it('counts a safety skip toward adherence but not completion', () => {
@@ -55,7 +54,7 @@ describe('completion and adherence', () => {
     safetySkip(session, taskByName(session, '高位下拉').id);
     expect(fullyComplete(session)).toBe(false);
     expect(adherent(session)).toBe(true);
-    expect(progress(session.snapshot, session).done).toBe(13);
+    expect(progress(session.snapshot, session).done).toBe(16);
   });
 
   it('does not treat a plain skip or an unfinished session as adherent', () => {
@@ -114,7 +113,7 @@ describe('set logging', () => {
 describe('overloadSuggestion', () => {
   const sessionWith = (date: string, rir: number) => {
     const session = makeSession(date);
-    const task = taskByName(session, '平板哑铃卧推');
+    const task = taskByName(session, '上斜哑铃卧推');
     Object.assign(session.tasks[task.id], { status: 'completed', sets: [1, 2, 3].map(() => makeSet({ weightKg: 20, reps: 12, rir })) });
     return { session, task };
   };
@@ -130,5 +129,22 @@ describe('overloadSuggestion', () => {
     const a = sessionWith('2026-12-07', 2);
     const b = sessionWith('2026-12-14', 1);
     expect(overloadSuggestion([a.session, b.session], a.task, 2.5)).toBeNull();
+  });
+
+  it('compares only equal prescriptions, so a light Monday squat neither blocks nor feeds a heavy one', () => {
+    const squat = (date: string, reps: number, weightKg: number) => {
+      const session = makeSession(date);
+      const task = taskByName(session, '杠铃深蹲');
+      Object.assign(session.tasks[task.id], { status: 'completed', sets: [1, 2, 3].map(() => makeSet({ weightKg, reps, rir: 3 })) });
+      return { session, task };
+    };
+    const heavy1 = squat('2026-12-09', 6, 80);
+    const light = squat('2026-12-14', 5, 60);
+    const heavy2 = squat('2026-12-16', 6, 80);
+    const all = [heavy1.session, light.session, heavy2.session];
+    expect(overloadSuggestion(all, heavy2.task, 2.5)).toBeCloseTo(82, 6);
+    expect(overloadSuggestion(all, light.task, 2.5)).toBeNull();
+    const next = makeSession('2026-12-21');
+    expect(previousPerformance([...all, next], next, taskByName(next, '杠铃深蹲'))?.session.date).toBe('2026-12-14');
   });
 });

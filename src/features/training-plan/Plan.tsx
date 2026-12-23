@@ -1,6 +1,7 @@
 import { ArrowRightLeft, CalendarPlus, ChevronLeft, ChevronRight } from 'lucide-react';
 import { useState } from 'react';
 import { useData } from '../../app/context';
+import { PREVIOUS_MONDAY_TITLE } from '../../data/program';
 import { Button, IconButton, Modal } from '../../components/ui';
 import { repository } from '../../db/repository';
 import { cycleEnd, resolvePlanDay } from '../../domain/plan';
@@ -29,12 +30,37 @@ export function Plan() {
           <p className="muted">每次修改都会保存为新版本；已开始的训练保持原样。</p>
         </div>
       </div>
+      {current.plan.days[0].title === PREVIOUS_MONDAY_TITLE && <NewMondayCard />}
       <div className="plan-layout">
         <CycleCard cycle={current.cycle} week={current.week} planTitle={`v${current.plan.version} · ${current.plan.title}`} />
         <WeekSchedule />
       </div>
       <PlanEditor key={current.plan.id} active={current.plan} />
     </>
+  );
+}
+
+/** Saved plans are copies, so a new default Monday is offered instead of being changed silently. */
+function NewMondayCard() {
+  const { run } = useData();
+  const [busy, setBusy] = useState(false);
+  return (
+    <section className="card plan-card" aria-labelledby="new-monday-title">
+      <h2 id="new-monday-title">新的周一：全身力量</h2>
+      <p>加入中等重量深蹲 3 × 5 和偏轻的罗马尼亚硬拉 2 × 8，去掉平板哑铃卧推和二头肌弯举，热身增加臀桥和深蹲。</p>
+      <p className="micro muted">只替换周一，包括你对周一做过的修改。其他日子和已开始的训练不变，旧版本随时可以恢复。要补记以前的周一，请先补记再更新。</p>
+      <Button
+        className="full"
+        disabled={busy}
+        onClick={async () => {
+          setBusy(true);
+          await run(() => repository.adoptDefaultMonday(), '已换成新的周一');
+          setBusy(false);
+        }}
+      >
+        换成新的周一
+      </Button>
+    </section>
   );
 }
 

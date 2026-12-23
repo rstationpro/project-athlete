@@ -13,7 +13,7 @@ test('a workout is logged, survives a reload mid-session, and is saved', async (
 
   // The session opens on the warm-up walk; jump to the first strength exercise.
   await page.getByRole('button', { name: '训练选项' }).click();
-  await page.getByLabel('跳到动作').selectOption('5');
+  await page.getByLabel('跳到动作').selectOption('8');
   await expect(page.getByRole('heading', { level: 1, name: '跑步机慢走' })).toHaveCount(0);
   const exercise = await page.getByRole('heading', { level: 1 }).textContent();
   await page.getByLabel('当前重量', { exact: true }).fill('25');
@@ -53,7 +53,7 @@ test("yesterday's workout can be logged today without a timer or readiness check
 
   // A strength exercise is logged in one go.
   await page.getByRole('button', { name: '训练选项' }).click();
-  await page.getByLabel('跳到动作').selectOption('5');
+  await page.getByLabel('跳到动作').selectOption('8');
   await page.getByLabel('当前重量', { exact: true }).fill('25');
   await page.getByRole('button', { name: /^按计划完成剩余/ }).click();
   await expect(page.getByRole('button', { name: '动作完成 · 下一个' })).toBeVisible();
@@ -65,6 +65,27 @@ test("yesterday's workout can be logged today without a timer or readiness check
   await page.reload();
   await page.getByRole('button', { name: /^2026-12-14/ }).click();
   await expect(page.getByRole('button', { name: '查看训练总结' })).toBeVisible();
-  await expect(page.getByText('2 / 14 动作完成')).toBeVisible();
+  await expect(page.getByText('2 / 17 动作完成')).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test('a forgotten workout is ticked off from the daily list', async ({ page }) => {
+  const errors = watchErrors(page);
+  await openApp(page);
+  await page.getByRole('button', { name: /MISSION 02/ }).click();
+  await page.getByRole('button', { name: '勾选完成杠铃深蹲' }).click();
+  await page.getByRole('dialog', { name: '已经做完了吗？' }).getByRole('button', { name: '已经做完，直接勾选' }).click();
+  await expect(page.getByText('已完成 · 未记录数据')).toBeVisible();
+  await expect(page.getByText('1 / 17 动作完成')).toBeVisible();
+
+  // One tap undoes it, the mission button ticks the rest.
+  await page.getByRole('button', { name: '撤销杠铃深蹲' }).click();
+  await expect(page.getByText('0 / 17 动作完成')).toBeVisible();
+  for (const [mission, count] of [[2, 7], [1, 8], [3, 2]]) {
+    if (mission !== 2) await page.getByRole('button', { name: new RegExp(`MISSION 0${mission}`) }).click();
+    await page.getByRole('button', { name: `都做完了，勾选这 ${count} 个动作` }).click();
+  }
+  await expect(page.getByText('今日计划已达成')).toBeVisible();
+  await noHorizontalOverflow(page);
   expect(errors).toEqual([]);
 });

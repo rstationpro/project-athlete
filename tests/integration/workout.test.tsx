@@ -114,7 +114,7 @@ describe('adjust menu', () => {
     const saved = await log();
     expect(saved).toMatchObject({ status: 'skipped', safetyAdjusted: true, reason: '肩部不适' });
     expect(await repository.database.xp.count()).toBe(0);
-    expect(screen.getByRole('button', { name: /0 \/ 14/ })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /0 \/ 17/ })).toBeInTheDocument();
   });
 });
 

@@ -33,8 +33,8 @@ describe('app shell', () => {
   it("renders today's real plan with an empty, honest starting state", async () => {
     renderApp();
     expect(await screen.findByRole('heading', { level: 1, name: '今天，向前一步。' })).toBeInTheDocument();
-    expect(screen.getAllByText('上肢增肌与核心').length).toBeGreaterThan(0);
-    expect(screen.getByText('3 个任务 · 14 个动作')).toBeInTheDocument();
+    expect(screen.getAllByText('全身力量与核心').length).toBeGreaterThan(0);
+    expect(screen.getByText('3 个任务 · 17 个动作')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /开始训练/ })).toBeEnabled();
     expect(screen.getByText('累计经验').previousElementSibling).toHaveTextContent('0XP');
   });

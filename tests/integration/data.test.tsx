@@ -56,7 +56,7 @@ describe('数据 page', () => {
 
   it('charts actual logs and pools shooting only within drill and protocol', async () => {
     const monday = makeSession('2026-12-14');
-    monday.tasks[taskByName(monday, '平板哑铃卧推').id].sets = [makeSet({ weightKg: 20, reps: 10 })];
+    monday.tasks[taskByName(monday, '上斜哑铃卧推').id].sets = [makeSet({ weightKg: 20, reps: 10 })];
     const tuesday = makeSession('2026-12-08');
     tuesday.tasks[taskByName(tuesday, '罚球').id].shooting = { made: 7, attempted: 10, events: [], protocol: '罚球线' };
     await repository.database.sessions.bulkPut([monday, tuesday]);
