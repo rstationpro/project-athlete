@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { useData } from '../../app/context';
 import { Button, IconButton, Modal } from '../../components/ui';
 import { repository } from '../../db/repository';
-import { cycleEnd, pendingRevisions, resolvePlanDay, trainingLocation } from '../../domain/plan';
+import { cycleEnd, elasticChosen, isElastic, pendingRevisions, resolvePlanDay, trainingLocation } from '../../domain/plan';
 import { addDays, dayIndex, localDate, weekStart } from '../../domain/time';
 import { adherent } from '../../domain/training';
 import type { TrainingCycle } from '../../types/schema';
@@ -77,7 +77,7 @@ function HomePeriodCard() {
   return (
     <section className="card plan-card" aria-labelledby="home-title">
       <h2 id="home-title">放假在家训练</h2>
-      <p className="muted">这段日期里的力量训练会自动换成家里的器械：哑铃、史密斯机、龙门架、俯卧腿弯举机。篮球日不变。</p>
+      <p className="muted">这段日期里的力量训练会自动换成家里的器械：哑铃、史密斯机、龙门架、俯卧腿弯举机。篮球日不变；换成弹性日时，高翻会改用哑铃。</p>
       <div className="date-range">
         <label className="field">
           开始日期
@@ -254,7 +254,9 @@ function WeekSchedule() {
           const day = resolvePlanDay(date, cycles, plans, overrides);
           const session = sessions.find((s) => s.date === date);
           const template = day.template;
-          const atHome = session ? session.snapshot.location === '家里' : template?.type === 'gym' && trainingLocation(date, settings) === 'home';
+          const elastic = session ? isElastic(session.snapshot) : elasticChosen(date, template, settings);
+          const switchable = template?.type === 'gym' || (elastic && template?.day !== 3);
+          const atHome = session ? session.snapshot.location === '家里' : switchable && trainingLocation(date, settings) === 'home';
           const status = session
             ? adherent(session)
               ? '已完成'
@@ -280,7 +282,7 @@ function WeekSchedule() {
                   <strong className="muted">无训练</strong>
                 )}
                 <span>
-                  {[status, atHome ? '家里版' : '', day.override?.reason].filter(Boolean).join(' · ') || ' '}
+                  {[status, elastic ? '弹性版' : '', atHome ? '家里版' : '', day.override?.reason].filter(Boolean).join(' · ') || ' '}
                 </span>
               </div>
               {movable ? (

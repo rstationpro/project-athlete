@@ -164,6 +164,19 @@ const cues: Record<string,[string,string,string,string]> = {
 '龙门架下拉':['Cable pulldown','背阔肌','龙门架','滑轮调到高处，坐或跪稳，肘向下拉至身体两侧，再缓慢还原。'],
 '龙门架划船':['Cable row','上背','龙门架','滑轮调到腹部高度，躯干稳定，向髋部方向拉肘，避免后仰借力。'],
 '仰卧举腿':['Lying leg raise','腹肌','垫子','仰卧，腰部贴地，双腿抬起后缓慢放下，腰快离地时就停；可改屈膝。'],
+'悬垂高翻':['Hang power clean','臀腿与上背','杠铃','杠铃从大腿位置开始，背部稳定，快速伸髋并耸肩，让杠铃贴着身体上升，肘向前翻，屈膝接在肩前。速度变慢或接不稳就减重。'],
+'哑铃高翻':['Dumbbell hang clean','臀腿与上背','哑铃','哑铃垂在大腿两侧，快速伸髋并耸肩，哑铃贴近身体上升，翻肘后屈膝接在肩上。速度变慢或接不稳就减重。'],
+'弓步跳':['Split squat jump','臀腿','平整场地','弓步下蹲后全力向上跳，空中换腿，轻柔落成弓步，站稳后再跳下一次。'],
+'哑铃负重蹲跳':['Dumbbell squat jump','下肢','哑铃','双手各持一只轻哑铃，下蹲到约四分之一深度后全力跳起，落地缓冲并重新站稳。跳得明显变低就减重。'],
+'跳深':['Depth jump','下肢','约 30 厘米稳固台阶、平整场地','从约 30 厘米的稳固台子上迈步落下，不要往下跳；双脚同时落地后马上全力向上跳，再缓冲站稳。落地不稳或疼痛就停止。'],
+'三连跳远':['Triple broad jump','下肢','约 8 米平整场地','双脚起跳，连续向前跳三次，前两次落地后马上再跳，最后一次屈髋屈膝停稳。场地不足 8 米时，替换为立定跳远。'],
+'单脚起跳':['Single-leg jump','下肢','平整场地','向前走两三步，单脚起跳，另一侧膝盖上提，双脚轻柔落地并站稳。左右腿分别完成。'],
+'滑冰跳':['Skater jump','臀腿','平整场地','单脚向侧面跳，用另一只脚落地，膝盖对准脚尖，停稳后再跳回来。'],
+'单脚落地稳定':['Single-leg landing','臀腿','平整场地','向前轻跳一小步，单脚落地，屈髋屈膝，膝盖不内扣，稳住 2 秒。'],
+'单腿提踵':['Single-leg calf raise','小腿','墙面或支撑物','扶稳，单脚站立抬高脚跟，最高处停一下，再缓慢放下。'],
+'提踵静力保持':['Calf raise hold','小腿与跟腱','墙面或支撑物','扶稳，单脚抬起脚跟，停在中间高度，保持脚踝不晃动。'],
+'单脚平衡':['Single-leg balance','踝周肌群','徒手','单脚站稳，膝微屈，足弓保持用力，视线向前，身边留好可扶的支撑。'],
+'哑铃弓步蹲':['Dumbbell lunge','臀腿','哑铃','双手持哑铃，向前或向后迈步，垂直下蹲，前脚全掌发力站起，膝盖对准脚尖。'],
 '原地踏步热身':['March in place','全身','徒手','原地高抬腿踏步并摆臂，由慢到快，直到身体发热。'],
 '立定跳远':['Standing broad jump','下肢','平整场地','双脚平行，摆臂蹬地向前跳，双脚落地屈髋屈膝缓冲。'],
 '短距离加速冲刺':['Short acceleration sprint','下肢','平整跑道','确认场地与减速空间，逐步加速，脚落在身体附近，保持动作质量。'],
@@ -206,20 +219,23 @@ const ballCues:Record<string,[string,string]>={
 '轻强度上篮':['Easy layup','左右侧轻松上篮，控制速度与落地强度。'],
 '突破及对抗终结':['Contact finishing','先无对抗熟悉路线，再增加轻度对抗，避免危险身体接触。'],
 };
-const alias:Record<string,string>={'轻重量上斜卧推':'上斜哑铃卧推','轻重量哑铃卧推':'平板哑铃卧推','轻重量杠铃深蹲':'杠铃深蹲','轻重量史密斯深蹲':'史密斯深蹲','轻松慢跑':'慢跑','轻柔脚踝活动':'脚踝活动','引体向上或高位下拉':'高位下拉'};
+const alias:Record<string,string>={'轻重量上斜卧推':'上斜哑铃卧推','轻重量哑铃卧推':'平板哑铃卧推','轻重量杠铃深蹲':'杠铃深蹲','轻重量史密斯深蹲':'史密斯深蹲','轻重量悬垂高翻':'悬垂高翻','轻重量哑铃高翻':'哑铃高翻','轻松慢跑':'慢跑','轻柔脚踝活动':'脚踝活动','引体向上或高位下拉':'高位下拉'};
 export const exercises:Record<string,ExerciseDefinition>={};
 function stableId(name:string){return 'ex-'+Array.from(name).map(c=>c.codePointAt(0)!.toString(36)).join('-');}
 function defineExercise(name:string,kind:ExerciseKind,category:Category):string{
  const exerciseId=stableId(name), cue=cues[alias[name]||name], ball=ballCues[name];
  if(!cue&&!ball)throw new Error('Missing instructions: '+name);
- exercises[exerciseId]??={id:exerciseId,name,english:cue?.[0]||ball[0],kind,category,primary:[cue?.[1]||'篮球技术'],secondary:category==='strength'?['核心稳定']:[],equipment:(cue?.[2]||'篮球、球场').split('、'),objective:category==='warmup'?'提高体温与动作准备':category==='recovery'?'舒适活动与恢复':ball?'提升动作控制与技术一致性':`发展${cue?.[1]}与动作控制`,instructions:[cue?.[3]||ball[1]],breathing:'保持自然呼吸；力量动作发力时呼气、回程吸气，避免长时间憋气。',mistakes:ball?['只盯球而忽视场地','疲劳后动作变形仍追求速度']:['失去躯干稳定','借力、弹震或强求动作幅度'],safety:'出现疼痛、关节不稳或症状加重时停止该动作，选择无痛替代；必要时咨询专业医护。',alternatives:[],loading:/哑铃|锤式|保加利亚/.test(name)?'single-dumbbell':/杠铃|史密斯|硬拉|绳索|下拉|龙门架|腿弯举/.test(name)?'total':kind==='strength'?'bodyweight':'none'};
+ exercises[exerciseId]??={id:exerciseId,name,english:cue?.[0]||ball[0],kind,category,primary:[cue?.[1]||'篮球技术'],secondary:category==='strength'?['核心稳定']:[],equipment:(cue?.[2]||'篮球、球场').split('、'),objective:category==='warmup'?'提高体温与动作准备':category==='recovery'?'舒适活动与恢复':ball?'提升动作控制与技术一致性':`发展${cue?.[1]}与动作控制`,instructions:[cue?.[3]||ball[1]],breathing:'保持自然呼吸；力量动作发力时呼气、回程吸气，避免长时间憋气。',mistakes:ball?['只盯球而忽视场地','疲劳后动作变形仍追求速度']:['失去躯干稳定','借力、弹震或强求动作幅度'],safety:'出现疼痛、关节不稳或症状加重时停止该动作，选择无痛替代；必要时咨询专业医护。',alternatives:[],loading:/哑铃|锤式|保加利亚/.test(name)?'single-dumbbell':/杠铃|高翻|史密斯|硬拉|绳索|下拉|龙门架|腿弯举/.test(name)?'total':kind==='strength'?'bodyweight':'none'};
  return exerciseId;
 }
-export const program:DailyWorkoutTemplate[]=raw.map((missions,day)=>({id:`v3-day-${day}`,day,title:rows[day][0],type:rows[day][1] as DailyWorkoutTemplate['type'],location:rows[day][2],duration:rows[day][3],objective:rows[day][5],missions:missions.map(([title,category,lines],mi):Mission=>({id:`d${day}-m${mi}`,title,category,tasks:lines.split('\n').map((line,ti):ExerciseTask=>{
- const [name,dose,sets='1',min='0',max=min,rest='0',kind='check',seconds='0',side='0',target,mode]=line.split('|');
- const exerciseId=defineExercise(name,kind as ExerciseKind,category);
- return {id:`d${day}-m${mi}-t${ti}`,exerciseId,dose,sets:+sets,repsMin:+min,repsMax:+max,rest:+rest,seconds:+seconds,perSide:side==='1',optional:day===6,...(target?{target:+target,targetMode:mode as 'makes'|'attempts'}:{})};
-})}))}));
+function buildMissions(prefix:string,missions:[string,Category,string][],optional=false):Mission[]{
+ return missions.map(([title,category,lines],mi):Mission=>({id:`${prefix}-m${mi}`,title,category,tasks:lines.split('\n').map((line,ti):ExerciseTask=>{
+  const [name,dose,sets='1',min='0',max=min,rest='0',kind='check',seconds='0',side='0',target,mode]=line.split('|');
+  const exerciseId=defineExercise(name,kind as ExerciseKind,category);
+  return {id:`${prefix}-m${mi}-t${ti}`,exerciseId,dose,sets:+sets,repsMin:+min,repsMax:+max,rest:+rest,seconds:+seconds,perSide:side==='1',optional,...(target?{target:+target,targetMode:mode as 'makes'|'attempts'}:{})};
+ })}));
+}
+export const program:DailyWorkoutTemplate[]=raw.map((missions,day)=>({id:`v3-day-${day}`,day,title:rows[day][0],type:rows[day][1] as DailyWorkoutTemplate['type'],location:rows[day][2],duration:rows[day][3],objective:rows[day][5],missions:buildMissions(`d${day}`,missions,day===6)}));
 // No longer planned, but older sessions, plan versions and backups still refer to it.
 defineExercise('哑铃二头肌弯举','strength','strength');
 defineExercise('左右手高位运球','handling','handling');
@@ -248,6 +264,70 @@ export const REVISED_DAYS:{day:number;marker:string;summary:string}[]=[
 // Same exercise occurs in warmup and work sets; preserve the most specific logging kind.
 for(const d of program)for(const m of d.missions)for(const t of m.tasks){const e=exercises[t.exerciseId];if(m.category==='strength'||m.category==='core')e.category=m.category;}
 program[3].missions[2].tasks.find(t=>exercises[t.exerciseId].name==='后撤步投篮')!.target=10;
+// Elastic versions of the three basketball days, for days without a court. User-approved 2026-12-26.
+// Tuesday and Saturday have three stages; the plan never contains them, they are derived when a date is resolved.
+export type ElasticStage=1|2|3;
+const VERTICAL_JUMPS:Record<ElasticStage,string>={
+1:`原地纵跳|3 × 3 · 每次全力|3|3|3|120|jump
+弓步跳|2 × 6 · 空中换腿，左右各 3 次|2|6|6|90|jump`,
+2:`哑铃负重蹲跳|3 × 3 · 轻哑铃，跳得快|3|3|3|120|jump
+跳深|2 × 3 · 约 30 厘米高，落地马上跳|2|3|3|120|jump
+弓步跳|2 × 6 · 空中换腿，左右各 3 次|2|6|6|90|jump`,
+3:`跳深|3 × 4 · 约 30 厘米高，落地马上跳|3|4|4|120|jump
+弓步跳|2 × 6 · 空中换腿，左右各 3 次|2|6|6|90|jump`};
+const FORWARD_JUMPS:Record<ElasticStage,string>={
+1:`立定跳远|3 × 3 · 每次全力|3|3|3|120|jump`,
+2:`三连跳远|3 × 3 · 三次连着跳，约需 8 米|3|3|3|120|jump
+单脚起跳|每侧 2 × 3|2|3|3|90|jump|0|1`,
+3:`三连跳远|3 × 3 · 三次连着跳，约需 8 米|3|3|3|120|jump
+单脚起跳|每侧 3 × 3|3|3|3|90|jump|0|1`};
+/** Hang cleans by stage. Dumbbells at home stay lighter, so they get more reps. */
+function cleanLine(day:1|5,stage:ElasticStage,home:boolean){
+ const sets=stage===3||day===1&&stage===2?4:3,reps=home?(stage===3?3:5):(stage===3?2:3);
+ return `${home?'哑铃高翻':'悬垂高翻'}|${sets} × ${reps} · ${stage===3?'比之前重一点，仍要快':'每次都要快，接得稳'}|${sets}|${reps}|${reps}|120|strength`;
+}
+export function elasticDay(day:1|3|5,stage:ElasticStage,home:boolean):DailyWorkoutTemplate{
+ const s=day===3?1:stage,atHome=home&&day!==3,prefix=`elastic-${day}-${s}`,id=prefix+(atHome?'-home':''),lightClean=`${atHome?'轻重量哑铃高翻':'轻重量悬垂高翻'}|2 组 · 很轻，找动作|2`;
+ const base={id,day,type:'basketball' as const,location:day===3?'家里或空地':atHome?'家里':'健身房'};
+ if(day===3)return {...base,title:'轻弹性与脚踝',duration:'约 35 分钟',objective:'前一天练过腿，今天只做轻弹性、脚踝力量和活动度，不全力跳',missions:buildMissions(prefix,[
+  ['热身','warmup',`原地踏步热身|5 分钟|1|0|0|0|timed|300
+脚踝活动|每侧 10 次|1|10|10|0|check|0|1
+90/90 髋关节旋转|每侧 10 次|1|10|10|0|check|0|1`],
+  ['轻弹性','power',`跳绳|3 × 60 秒 · 轻松节奏|3|0|0|60|timed|60
+小弹跳|2 × 15 · 低而快，只用脚踝|2|15|15|60|check`],
+  ['脚踝与活动度','core',`提踵静力保持|每侧 3 × 30 秒|3|0|0|45|timed|30|1
+单脚平衡|每侧 2 × 30 秒|2|0|0|0|timed|30|1
+髋屈肌拉伸|每侧 2 × 30 秒|2|0|0|0|timed|30|1
+小腿拉伸|每侧 2 × 30 秒|2|0|0|0|timed|30|1
+胸椎旋转|每侧 10 次|1|10|10|0|check|0|1`]])};
+ if(day===1)return {...base,title:'弹性日：往上跳',duration:'约 60 分钟',objective:'高翻练快速发力，再全力往上跳；每次跳之前休息够',missions:buildMissions(prefix,[
+  ['动态热身','warmup',`跳绳|2 × 60 秒|2|0|0|60|timed|60
+脚踝活动|每侧 10 次|1|10|10|0|check|0|1
+动态摆腿|每侧 10 次|1|10|10|0|check|0|1
+行进间弓步|每侧 8 次|1|8|8|0|check|0|1
+${lightClean}`],
+  ['高翻','power',cleanLine(1,s,atHome)+(s===3?'\n原地纵跳|4 × 2 · 每组高翻后马上跳|4|2|2|120|jump':'')],
+  ['弹跳专项','power',`落地稳定|2 × 5 · 轻跳后稳住 2 秒|2|5|5|60|check
+小弹跳|2 × 20 · 低而快，只用脚踝|2|20|20|60|check
+${VERTICAL_JUMPS[s]}`],
+  ['小腿与核心','core',`单腿提踵|每侧 2 × 12|2|12|12|60|strength|0|1
+死虫式|每侧 2 × 10|2|10|10|45|strength|0|1`]])};
+ return {...base,title:'弹性日：往前跳和单脚跳',duration:'约 65 分钟',objective:'高翻之后练向前、侧向和单脚的爆发力；每次跳之前休息够',missions:buildMissions(prefix,[
+  ['动态热身','warmup',`跳绳|2 × 60 秒|2|0|0|60|timed|60
+动态摆腿|每侧 10 次|1|10|10|0|check|0|1
+徒手深蹲|2 × 10|2|10|10
+${lightClean}`],
+  ['高翻','power',cleanLine(5,s,atHome)],
+  ['弹跳及爆发力','power',`单脚落地稳定|每侧 2 × 3 · 稳住 2 秒|2|3|3|60|check|0|1
+${FORWARD_JUMPS[s]}
+滑冰跳|2 × 8 · 左右交替，每侧 4 次|2|8|8|60|jump`],
+  ['腿部、体能与核心','core',`哑铃弓步蹲|每侧 2 × 8 · 中等重量|2|8|8|90|strength|0|1
+防守滑步|4 × 20 秒，休息 60 秒|4|0|0|60|timed|20
+平板支撑|2 × 45 秒|2|0|0|45|timed|45
+侧平板支撑|每侧 2 × 30 秒|2|0|0|45|timed|30|1`]])};
+}
+// Build every version once, so all their exercises exist for saved sessions and imported backups.
+for(const day of [1,3,5] as const)for(const stage of [1,2,3] as const)for(const home of [false,true])elasticDay(day,stage,home);
 for(const e of Object.values(exercises))e.alternatives=Object.values(exercises).filter(x=>x.id!==e.id&&x.kind===e.kind&&(x.primary[0]===e.primary[0]||x.category===e.category)).slice(0,4).map(x=>x.id);
 export const exerciseList=Object.values(exercises);
 export const categoryLabels:Record<Category,string>={warmup:'动态热身',strength:'力量训练',core:'核心训练',power:'弹跳爆发力',handling:'运球专项',shooting:'投篮专项',game:'篮球实战',recovery:'主动恢复'};

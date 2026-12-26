@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { exercises, program } from '../../src/data/program';
+import { elasticDay, exercises, program } from '../../src/data/program';
 import { allTasks, highImpact } from '../../src/domain/training';
 import { templateSchema } from '../../src/types/schema';
 
@@ -66,5 +66,48 @@ describe('approved V3 seed program', () => {
     const perDay = program.map((day) => allTasks(day).filter((t) => elastic.test(exercises[t.exerciseId].name)));
     expect(perDay.map((tasks) => tasks.length)).toEqual([0, 2, 0, 0, 0, 2, 0]);
     expect(perDay.flat().every((t) => highImpact(t))).toBe(true);
+  });
+});
+
+describe('elastic versions of the basketball days', () => {
+  const versions = ([1, 3, 5] as const).flatMap((day) => ([1, 2, 3] as const).flatMap((stage) => [false, true].map((home) => elasticDay(day, stage, home))));
+  const names = (day: 1 | 3 | 5, stage: 1 | 2 | 3, home = false) => allTasks(elasticDay(day, stage, home)).map((t) => exercises[t.exerciseId].name);
+
+  it('are valid, with unique tasks and exercises and nothing that needs a ball', () => {
+    for (const day of versions) {
+      expect(templateSchema.safeParse(day).success, day.id).toBe(true);
+      const tasks = allTasks(day);
+      expect(new Set(tasks.map((t) => t.id)).size).toBe(tasks.length);
+      const exerciseIds = tasks.filter((t) => !t.dose.includes('很轻')).map((t) => t.exerciseId);
+      expect(new Set(exerciseIds).size).toBe(exerciseIds.length);
+      for (const t of tasks) {
+        expect(exercises[t.exerciseId], t.id).toBeDefined();
+        expect(exercises[t.exerciseId].equipment).not.toContain('篮球');
+      }
+    }
+  });
+
+  it('keep depth jumps out of the first stage and Thursday free of full jumps', () => {
+    expect(names(1, 1)).toEqual(expect.arrayContaining(['悬垂高翻', '原地纵跳', '弓步跳']));
+    expect(names(1, 1)).not.toContain('跳深');
+    expect(names(1, 2)).toEqual(expect.arrayContaining(['跳深', '哑铃负重蹲跳']));
+    expect(names(5, 1)).toEqual(expect.arrayContaining(['立定跳远', '哑铃弓步蹲']));
+    expect(names(5, 3)).toEqual(expect.arrayContaining(['三连跳远', '单脚起跳']));
+    for (const stage of [1, 2, 3] as const)
+      expect(allTasks(elasticDay(3, stage, false)).some((t) => exercises[t.exerciseId].kind === 'jump')).toBe(false);
+  });
+
+  it('use dumbbells for the clean at home', () => {
+    for (const day of [1, 5] as const)
+      for (const stage of [1, 2, 3] as const) {
+        expect(names(day, stage, true)).toContain('哑铃高翻');
+        expect(names(day, stage, true)).not.toContain('悬垂高翻');
+      }
+  });
+
+  it('stop cleans and jumps after an ankle complaint, but not lunges or calf raises', () => {
+    const impact = new Set(versions.flatMap(allTasks).filter((t) => highImpact(t)).map((t) => exercises[t.exerciseId].name));
+    for (const name of ['悬垂高翻', '哑铃高翻', '跳深', '弓步跳', '三连跳远', '单脚起跳', '滑冰跳', '单脚落地稳定']) expect(impact).toContain(name);
+    for (const name of ['哑铃弓步蹲', '单腿提踵', '单脚平衡']) expect(impact).not.toContain(name);
   });
 });

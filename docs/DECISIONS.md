@@ -133,6 +133,17 @@
 - A basketball day without a court can be skipped today or ahead. It becomes a rest day: the streak holds, no XP, and no
   weekly bonus that week. It can be restored. There is no indoor replacement, at the user's request.
 
+## Elastic version of basketball days (2026-12-26)
+
+- This replaces the earlier "no indoor replacement": the user asked for a jump/elastic option. Skipping remains.
+- Chosen per date (`settings.elasticDates`), fixed once the session starts, and derived like the home version, so the saved plan
+  is unchanged and next week is basketball again. Moving a day carries the choice. The type stays `basketball` for
+  scheduling, streaks and skipping; the template id (`elastic-<day>-<stage>`) identifies it.
+- Stages count completed days, not calendar weeks, because these days are irregular. A day counts only if every
+  high-impact task was done, with no joint or ankle complaint, safety adjustment, replacement or set marked unsteady.
+  Tuesday and Saturday count separately. Correcting an old record can lower the stage of days not started yet.
+- The two-set jump cap still applies until full jump volume is confirmed. Hang cleans are strength work and are not capped.
+
 ## Open questions
 
 - Defaults `America/New_York` and `lb` for a Simplified Chinese app: keep, or switch to e.g. `Asia/Shanghai` and `kg`?

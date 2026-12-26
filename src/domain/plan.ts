@@ -1,8 +1,8 @@
 // Pure plan resolution and plan-edit helpers. The repository and the UI share these so they cannot drift.
-import { exercises, homeMondaySwaps, homeSwaps, REVISED_DAYS } from '../data/program';
-import type { DailyWorkoutTemplate, ExerciseTask, ScheduleOverride, TrainingCycle, TrainingPlanVersion, UserSettings } from '../types/schema';
+import { elasticDay, exercises, homeMondaySwaps, homeSwaps, REVISED_DAYS, type ElasticStage } from '../data/program';
+import type { DailyWorkoutTemplate, ExerciseTask, ScheduleOverride, TrainingCycle, TrainingPlanVersion, UserSettings, WorkoutSession } from '../types/schema';
 import { addDays, cycleWeek, dayIndex } from './time';
-import { allTasks } from './training';
+import { allTasks, highImpact, readinessWarning, taskDone } from './training';
 
 export interface PlanDay {
   cycle: TrainingCycle | undefined;
@@ -54,6 +54,43 @@ export function templateFor(template: DailyWorkoutTemplate, location: TrainingLo
     location: '家里',
     missions: template.missions.map((m) => ({ ...m, tasks: m.tasks.map((t) => ({ ...t, exerciseId: swaps[t.exerciseId] ?? t.exerciseId })) })),
   };
+}
+
+export const isElastic = (template: Pick<DailyWorkoutTemplate, 'id'>) => template.id.startsWith('elastic-');
+
+/** True when the basketball day on this date was switched to its elastic version. */
+export const elasticChosen = (date: string, template: DailyWorkoutTemplate | null, settings: Pick<UserSettings, 'elasticDates'>) =>
+  template?.type === 'basketball' && [1, 3, 5].includes(template.day) && !!settings.elasticDates?.includes(date);
+
+/** Completed elastic days needed before stage 2 and stage 3. */
+const STAGE_STARTS = [2, 5];
+
+/** An elastic day counts toward the next stage only when all its explosive work was done, steady and without joint or ankle complaints. */
+function countsTowardStage(session: WorkoutSession): boolean {
+  return (
+    session.status === 'finished' &&
+    !readinessWarning(session.readiness) &&
+    allTasks(session.snapshot)
+      .filter((task) => highImpact(task))
+      .every((task) => {
+        const log = session.tasks[task.id];
+        return taskDone(log) && !log.safetyAdjusted && !log.replacementId && log.sets.every((set) => set.technique);
+      })
+  );
+}
+
+/** Tuesday and Saturday advance separately. `remaining` is how many more good days unlock the next stage (0 at the last one). */
+export function elasticProgress(sessions: WorkoutSession[], day: number, date: string): { stage: ElasticStage; done: number; remaining: number } {
+  const done = sessions.filter((s) => s.date < date && isElastic(s.snapshot) && s.snapshot.day === day && countsTowardStage(s)).length;
+  const stage = (1 + STAGE_STARTS.filter((start) => done >= start).length) as ElasticStage;
+  return { stage, done, remaining: stage === 3 ? 0 : STAGE_STARTS[stage - 1] - done };
+}
+
+/** What is trained on a date once the school/home and basketball/elastic choices are applied. */
+export function chosenTemplate(date: string, template: DailyWorkoutTemplate, settings: UserSettings, sessions: WorkoutSession[]): DailyWorkoutTemplate {
+  const location = trainingLocation(date, settings);
+  if (!elasticChosen(date, template, settings)) return templateFor(template, location);
+  return elasticDay(template.day as 1 | 3 | 5, elasticProgress(sessions, template.day, date).stage, location === 'home');
 }
 
 /** Revised default days that no saved plan version has contained yet. */

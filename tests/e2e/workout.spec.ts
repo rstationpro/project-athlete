@@ -107,6 +107,17 @@ test('strength switches to home equipment and a cold basketball day can be skipp
 
   await page.getByRole('button', { name: /^2026-12-15/ }).click();
   await expect(page.getByRole('group', { name: '训练地点' })).toHaveCount(0);
+  const choice = page.getByRole('group', { name: '篮球或弹性' });
+  await choice.getByRole('button', { name: '弹性' }).click();
+  await expect(page.getByRole('heading', { name: '弹性日：往上跳' }).first()).toBeVisible();
+  await expect(page.getByText('第 1 / 3 阶段')).toBeVisible();
+  await page.getByRole('button', { name: /MISSION 02/ }).click();
+  await expect(page.getByRole('button', { name: '勾选完成悬垂高翻' })).toBeVisible();
+  await page.getByRole('group', { name: '训练地点' }).getByRole('button', { name: '家里' }).click();
+  await expect(page.getByRole('button', { name: '勾选完成哑铃高翻' })).toBeVisible();
+  await noHorizontalOverflow(page);
+  await choice.getByRole('button', { name: '篮球' }).click();
+  await expect(page.getByRole('heading', { name: '篮球技术与弹跳专项' }).first()).toBeVisible();
   await page.getByRole('button', { name: '太冷或没场地，跳过这天' }).click();
   await expect(page.getByText('这天已跳过。')).toBeVisible();
   await page.getByRole('button', { name: '又能练了，恢复训练' }).click();

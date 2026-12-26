@@ -8,6 +8,9 @@ Elastic and landing work (added 2026-12-22): Tuesday snap-down landings 2 × 5 a
 
 Home version of the strength days: same sets and reps with dumbbells, a Smith machine, a cable station and a lying leg curl (`homeSwaps`). It assumes an adjustable bench and a pulley that can be set high.
 
+Elastic versions of the basketball days (user-approved 2026-12-26, `elasticDay` in the seed): chosen per date when there is no court.
+Tuesday: hang clean and vertical jumps. Thursday: easy elastic, ankle and mobility work, no full-effort jumps, because Wednesday is the heavy leg day. Saturday: hang clean, horizontal, lateral and single-leg jumps, dumbbell lunges. At home the clean uses dumbbells (a Smith bar runs on a fixed track). Tuesday and Saturday each have three stages, reached after 2 and 5 completed good days; loaded and depth jumps start in stage 2. Cleans and all jumps count as high impact.
+
 Standard jump target is three sets; session generation limits jumps to two without explicit user approval. Thursday includes no maximal jumping or sprinting. Planned recovery is optional. Time-budget/reduced-volume adaptations are explicit session changes with reason, not silent template deletion. Pickup play can explicitly replace selected individual drills.
 
 Instructional content is original concise text; no external media is required. Safety reference: https://www.nhsinform.scot/illnesses-and-conditions/muscle-bone-and-joints/leg-and-foot-problems-and-conditions/exercises-for-ankle-pain/ (consulted 2026-12-14): stop if exercise worsens symptoms or causes new pain. General training guidance is not medical advice.

@@ -1,10 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { exercises, program } from '../../src/data/program';
+import { elasticDay, exercises, program } from '../../src/data/program';
 import { AthleteDB } from '../../src/db/database';
 import { LocalRepository } from '../../src/db/repository';
 import { streaks } from '../../src/domain/gamification';
 import { addDays } from '../../src/domain/time';
-import { allTasks } from '../../src/domain/training';
+import { adaptTemplate, allTasks } from '../../src/domain/training';
 import type { ReadinessCheck, WorkoutSession } from '../../src/types/schema';
 
 const READY: ReadinessCheck = { energy: 3, sleep: 3, soreness: 1, fatigue: 1, jointPain: false, ankle: 'good', notes: '' };
@@ -490,5 +490,93 @@ describe('skipping a basketball day', () => {
     await expect(repository.skipDay(MONDAY)).rejects.toThrow('今天或以后');
     await repository.startSession(TUESDAY, READY);
     await expect(repository.skipDay(TUESDAY)).rejects.toThrow('已经开始');
+  });
+});
+
+describe('elastic version of a basketball day', () => {
+  const template = async (repository: LocalRepository, date: string) => (await repository.planForDate(date)).template!;
+  const names = async (repository: LocalRepository, date: string) =>
+    allTasks(await template(repository, date)).map((t) => exercises[t.exerciseId].name);
+
+  /** Trains the elastic Tuesday `week` weeks after the first and ticks everything. */
+  async function elasticTuesday(repository: LocalRepository, week: number, readiness = READY) {
+    const date = addDays(TUESDAY, week * 7);
+    freezeAt(`${date}T17:00:00Z`);
+    await repository.setElastic(date, true);
+    const id = await repository.startSession(date, readiness);
+    const session = (await repository.database.sessions.get(id))!;
+    await repository.tickTasks(id, allTasks(session.snapshot).map((t) => t.id));
+    return id;
+  }
+
+  it('changes one date only, can be switched back, and is fixed once started', async () => {
+    freezeAt('2026-12-15T17:00:00Z');
+    const repository = await freshRepository();
+    const ball = await names(repository, TUESDAY);
+    await repository.setElastic(TUESDAY, true);
+    expect((await template(repository, TUESDAY)).id).toBe('elastic-1-1');
+    expect(await names(repository, '2026-12-22')).toEqual(ball);
+    await repository.setElastic(TUESDAY, false);
+    expect(await names(repository, TUESDAY)).toEqual(ball);
+    await repository.setElastic(TUESDAY, true);
+    await repository.startSession(TUESDAY, READY);
+    await expect(repository.setElastic(TUESDAY, false)).rejects.toThrow('已经开始');
+    await expect(repository.setElastic('2026-12-16', true)).rejects.toThrow('只有篮球日');
+  });
+
+  it('moves up after two and five good days, separately for Tuesday and Saturday', async () => {
+    const repository = await freshRepository();
+    const stages: string[] = [];
+    for (let week = 0; week < 6; week++) {
+      const id = await elasticTuesday(repository, week);
+      const session = (await repository.database.sessions.get(id))!;
+      expect(session.status).toBe('finished');
+      stages.push(session.snapshot.id);
+    }
+    expect(stages).toEqual(['elastic-1-1', 'elastic-1-1', 'elastic-1-2', 'elastic-1-2', 'elastic-1-2', 'elastic-1-3']);
+    const saturday = addDays(TUESDAY, 6 * 7 + 4);
+    await repository.setElastic(saturday, true);
+    expect((await template(repository, saturday)).id).toBe('elastic-5-1');
+  });
+
+  it('does not move up after a day with an ankle complaint or an unsteady jump', async () => {
+    const repository = await freshRepository();
+    await elasticTuesday(repository, 0);
+    await elasticTuesday(repository, 1, { ...READY, ankle: 'sore' });
+    await repository.setElastic(addDays(TUESDAY, 14), true);
+    expect((await template(repository, addDays(TUESDAY, 14))).id).toBe('elastic-1-1');
+
+    const id = await elasticTuesday(repository, 2);
+    expect((await template(repository, addDays(TUESDAY, 21))).type).toBe('basketball');
+    await repository.setElastic(addDays(TUESDAY, 21), true);
+    expect((await template(repository, addDays(TUESDAY, 21))).id).toBe('elastic-1-2');
+    const session = (await repository.database.sessions.get(id))!;
+    await repository.addSet(id, taskNamed(session, '原地纵跳').id, { weightKg: null, reps: 3, rir: null, side: 'both', skipped: false, technique: false });
+    expect((await template(repository, addDays(TUESDAY, 21))).id).toBe('elastic-1-1');
+  });
+
+  it('caps unapproved jump sets, including per-side ones', async () => {
+    const repository = await freshRepository();
+    for (let week = 0; week < 5; week++) await elasticTuesday(repository, week);
+    const id = await elasticTuesday(repository, 5);
+    const session = (await repository.database.sessions.get(id))!;
+    expect(taskNamed(session, '跳深')).toMatchObject({ sets: 2, dose: expect.stringMatching(/^2 × 4.*原 3 组/) });
+    expect(adaptTemplate(elasticDay(5, 3, false), await repository.settings()).missions[2].tasks.find((t) => exercises[t.exerciseId].name === '单脚起跳')).toMatchObject({
+      sets: 2,
+      dose: expect.stringMatching(/^每侧 2 × 3/),
+    });
+  });
+
+  it('uses dumbbell cleans at home, follows a moved day, and survives a backup', async () => {
+    freezeAt('2026-12-15T17:00:00Z');
+    const repository = await freshRepository();
+    await repository.setHomePeriod(MONDAY, '2026-12-20');
+    await repository.setElastic(TUESDAY, true);
+    expect(await names(repository, TUESDAY)).toContain('哑铃高翻');
+    await repository.reschedule(TUESDAY, '2026-12-20');
+    expect((await template(repository, '2026-12-20')).id).toBe('elastic-1-1-home');
+    const other = await freshRepository();
+    await other.importBackup(JSON.parse(JSON.stringify(await repository.exportBackup())), 'replace');
+    expect((await other.settings()).elasticDates).toEqual(['2026-12-20']);
   });
 });
